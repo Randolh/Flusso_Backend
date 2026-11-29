@@ -181,6 +181,10 @@ public class TicketService {
         LocalDateTime ahora = LocalDateTime.now();
         ticket.setEstado(nuevoEstado);
         ticket.setFechaActualizacion(ahora);
+        // Registra la fecha de resolución para métricas y auditoría futura
+        if (nuevoEstado == EstadoTicket.RESUELTA) {
+            ticket.setFechaResolucion(ahora);
+        }
 
         Ticket actualizado = ticketRepository.save(ticket);
 
