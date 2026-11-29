@@ -1,5 +1,6 @@
 package campus.project.technova_solutions.ticket;
 
+import campus.project.technova_solutions.common.PaginaResponseDto;
 import campus.project.technova_solutions.enums.CategoriaTicket;
 import campus.project.technova_solutions.enums.EstadoTicket;
 import campus.project.technova_solutions.enums.PrioridadTicket;
@@ -8,7 +9,6 @@ import campus.project.technova_solutions.history.HistorialCambio;
 import campus.project.technova_solutions.history.HistorialCambioRepository;
 import campus.project.technova_solutions.user.Usuario;
 import campus.project.technova_solutions.user.UsuarioRepository;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,15 +52,15 @@ public class TicketService {
     }
 
     @Transactional(readOnly = true)
-    public Page<TicketResponseDto> listarTickets(Long usuarioActualId,
-                                                 Long usuarioSolicitanteId,
-                                                 Long tecnicoAsignadoId,
-                                                 Long ticketId,
-                                                 String search,
-                                                 EstadoTicket estado,
-                                                 PrioridadTicket prioridad,
-                                                 CategoriaTicket categoria,
-                                                 Pageable pageable) {
+    public PaginaResponseDto<TicketResponseDto> listarTickets(Long usuarioActualId,
+                                                              Long usuarioSolicitanteId,
+                                                              Long tecnicoAsignadoId,
+                                                              Long ticketId,
+                                                              String search,
+                                                              EstadoTicket estado,
+                                                              PrioridadTicket prioridad,
+                                                              CategoriaTicket categoria,
+                                                              Pageable pageable) {
         Usuario usuarioActual = buscarUsuarioPorId(usuarioActualId);
 
         Long filtroSolicitante = usuarioSolicitanteId;
@@ -76,7 +76,7 @@ public class TicketService {
 
         String busquedaNormalizada = (search == null || search.isBlank()) ? null : search.trim();
 
-        return ticketRepository.buscarFiltrados(
+        return PaginaResponseDto.desde(ticketRepository.buscarFiltrados(
                 filtroSolicitante,
                 filtroTecnico,
                 ticketId,
@@ -85,7 +85,7 @@ public class TicketService {
                 prioridad,
                 categoria,
                 pageable
-        ).map(TicketResponseDto::desde);
+        ).map(TicketResponseDto::desde));
     }
 
     @Transactional(readOnly = true)
