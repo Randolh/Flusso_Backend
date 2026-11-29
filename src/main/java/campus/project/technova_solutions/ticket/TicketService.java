@@ -55,6 +55,8 @@ public class TicketService {
     public Page<TicketResponseDto> listarTickets(Long usuarioActualId,
                                                  Long usuarioSolicitanteId,
                                                  Long tecnicoAsignadoId,
+                                                 Long ticketId,
+                                                 String search,
                                                  EstadoTicket estado,
                                                  PrioridadTicket prioridad,
                                                  CategoriaTicket categoria,
@@ -72,9 +74,13 @@ public class TicketService {
             filtroSolicitante = null;
         }
 
+        String busquedaNormalizada = (search == null || search.isBlank()) ? null : search.trim();
+
         return ticketRepository.buscarFiltrados(
                 filtroSolicitante,
                 filtroTecnico,
+                ticketId,
+                busquedaNormalizada,
                 estado,
                 prioridad,
                 categoria,

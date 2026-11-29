@@ -19,6 +19,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             SELECT t FROM Ticket t
             WHERE (:usuarioSolicitanteId IS NULL OR t.usuarioSolicitante.id = :usuarioSolicitanteId)
               AND (:tecnicoAsignadoId IS NULL OR t.tecnicoAsignado.id = :tecnicoAsignadoId)
+              AND (:ticketId IS NULL OR t.id = :ticketId)
+              AND (:search IS NULL OR LOWER(t.titulo) LIKE LOWER(CONCAT('%', :search, '%')))
               AND (:estado IS NULL OR t.estado = :estado)
               AND (:prioridad IS NULL OR t.prioridad = :prioridad)
               AND (:categoria IS NULL OR t.categoria = :categoria)
@@ -26,6 +28,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     Page<Ticket> buscarFiltrados(
             @Param("usuarioSolicitanteId") Long usuarioSolicitanteId,
             @Param("tecnicoAsignadoId") Long tecnicoAsignadoId,
+            @Param("ticketId") Long ticketId,
+            @Param("search") String search,
             @Param("estado") EstadoTicket estado,
             @Param("prioridad") PrioridadTicket prioridad,
             @Param("categoria") CategoriaTicket categoria,
