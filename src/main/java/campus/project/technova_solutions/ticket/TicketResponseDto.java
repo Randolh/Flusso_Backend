@@ -17,6 +17,7 @@ public record TicketResponseDto(
         String nombreSolicitante,
         Long tecnicoAsignadoId,
         String nombreTecnico,
+        LocalDateTime fechaResolucion,
         LocalDateTime fechaCreacion,
         LocalDateTime fechaActualizacion
 ) {
@@ -32,6 +33,7 @@ public record TicketResponseDto(
                 ticket.getUsuarioSolicitante().getNombre(),
                 ticket.getTecnicoAsignado() != null ? ticket.getTecnicoAsignado().getId() : null,
                 ticket.getTecnicoAsignado() != null ? ticket.getTecnicoAsignado().getNombre() : null,
+                ticket.getFechaResolucion(),
                 ticket.getFechaCreacion(),
                 ticket.getFechaActualizacion()
         );

@@ -55,6 +55,9 @@ public class Ticket {
     @Column(name = "fecha_actualizacion")
     private LocalDateTime fechaActualizacion;
 
+    @Column(name = "fecha_resolucion")
+    private LocalDateTime fechaResolucion;
+
     // Comentarios del ticket
     @OneToMany(mappedBy = "ticket")
     private Set<Comentario> comentarios = new HashSet<>();
@@ -158,6 +161,14 @@ public class Ticket {
 
     public void setFechaActualizacion(LocalDateTime fechaActualizacion) {
         this.fechaActualizacion = fechaActualizacion;
+    }
+
+    public LocalDateTime getFechaResolucion() {
+        return fechaResolucion;
+    }
+
+    public void setFechaResolucion(LocalDateTime fechaResolucion) {
+        this.fechaResolucion = fechaResolucion;
     }
 
     public Set<Comentario> getComentarios() {
