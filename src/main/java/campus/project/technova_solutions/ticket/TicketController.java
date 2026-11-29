@@ -1,11 +1,11 @@
 package campus.project.technova_solutions.ticket;
 
+import campus.project.technova_solutions.common.PaginaResponseDto;
 import campus.project.technova_solutions.enums.CategoriaTicket;
 import campus.project.technova_solutions.enums.EstadoTicket;
 import campus.project.technova_solutions.enums.PrioridadTicket;
 import campus.project.technova_solutions.user.UsuarioRepository;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -33,7 +33,7 @@ public class TicketController {
 
     // Lista tickets paginados aplicando búsqueda, filtros y visibilidad según el rol autenticado
     @GetMapping
-    public ResponseEntity<Page<TicketResponseDto>> listarTickets(
+    public ResponseEntity<PaginaResponseDto<TicketResponseDto>> listarTickets(
             Authentication authentication,
             @RequestParam(required = false) Long solicitanteId,
             @RequestParam(required = false) Long tecnicoId,
