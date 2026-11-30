@@ -72,7 +72,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     var authentication =
                             new UsernamePasswordAuthenticationToken(
-                                    usuario,
+                                    usuario.getEmail(),
                                     null,
                                     authorities
                             );
