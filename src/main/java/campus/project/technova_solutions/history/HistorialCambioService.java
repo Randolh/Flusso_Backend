@@ -1,5 +1,7 @@
 package campus.project.technova_solutions.history;
 
+import campus.project.technova_solutions.exception.ForbiddenException;
+import campus.project.technova_solutions.exception.ResourceNotFoundException;
 import campus.project.technova_solutions.enums.EstadoTicket;
 import campus.project.technova_solutions.enums.Rol;
 import campus.project.technova_solutions.ticket.Ticket;
@@ -55,10 +57,10 @@ public class HistorialCambioService {
     @Transactional(readOnly = true)
     public List<HistorialCambioResponseDto> obtenerHistorialPorTicket(Long ticketId, Long usuarioActualId) {
         Usuario usuarioActual = usuarioRepository.findById(usuarioActualId)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + usuarioActualId));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con id: " + usuarioActualId));
 
         Ticket ticket = ticketRepository.findById(ticketId)
-                .orElseThrow(() -> new RuntimeException("Ticket no encontrado con id: " + ticketId));
+                .orElseThrow(() -> new ResourceNotFoundException("Ticket no encontrado con id: " + ticketId));
 
         validarAccesoHistorial(ticket, usuarioActual);
 
@@ -75,12 +77,12 @@ public class HistorialCambioService {
         if (usuarioActual.getRol() == Rol.TECHNICIAN) {
             if (ticket.getTecnicoAsignado() == null
                     || !ticket.getTecnicoAsignado().getId().equals(usuarioActual.getId())) {
-                throw new RuntimeException("No tiene permisos para consultar el historial de este ticket");
+                throw new ForbiddenException("No tiene permisos para consultar el historial de este ticket");
             }
             return;
         }
         if (!ticket.getUsuarioSolicitante().getId().equals(usuarioActual.getId())) {
-            throw new RuntimeException("No tiene permisos para consultar el historial de este ticket");
+            throw new ForbiddenException("No tiene permisos para consultar el historial de este ticket");
         }
     }
 }

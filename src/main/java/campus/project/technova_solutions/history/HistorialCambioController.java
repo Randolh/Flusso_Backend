@@ -1,5 +1,6 @@
 package campus.project.technova_solutions.history;
 
+import campus.project.technova_solutions.exception.UnauthorizedException;
 import campus.project.technova_solutions.user.UsuarioRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -30,10 +31,10 @@ public class HistorialCambioController {
             @PathVariable Long ticketId,
             Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new RuntimeException("Autenticación requerida");
+            throw new UnauthorizedException("Autenticación requerida");
         }
         Long usuarioActualId = usuarioRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Usuario autenticado no encontrado"))
+                .orElseThrow(() -> new UnauthorizedException("Usuario autenticado no encontrado"))
                 .getId();
         return ResponseEntity.ok(historialCambioService.obtenerHistorialPorTicket(ticketId, usuarioActualId));
     }
