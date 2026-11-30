@@ -30,4 +30,10 @@ public class AuthController {
                 .status(HttpStatus.CREATED)
                 .body(usuarioRegistrado);
     }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponseDto> login(
+            @Valid @RequestBody LoginRequestDto request) {
+        return ResponseEntity.ok(authService.login(request));
+    }
 }
