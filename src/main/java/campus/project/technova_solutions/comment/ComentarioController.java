@@ -3,6 +3,9 @@ package campus.project.technova_solutions.comment;
 
 import campus.project.technova_solutions.user.Usuario;
 
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,7 +22,7 @@ public class ComentarioController {
 
     // Obtiene los comentarios asociados a un ticket.
     @GetMapping
-    public List<Comentario> listarComentarios(
+    public List<CommentResponseDto> listarComentarios(
             @PathVariable Long ticketId,
             @RequestAttribute("usuarioActual") Usuario usuarioActual) {
 
@@ -29,17 +32,18 @@ public class ComentarioController {
         );
     }
 
-    // Registra un nuevo comentario en el ticket.
+    // Registra un comentario nuevo en el ticket.
     @PostMapping
-public Comentario crearComentario(
-        @PathVariable Long ticketId,
-        @RequestBody CommentRequestDto request,
-        @RequestAttribute("usuarioActual") Usuario usuarioActual) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public CommentResponseDto crearComentario(
+            @PathVariable Long ticketId,
+            @Valid @RequestBody CommentRequestDto request,
+            @RequestAttribute("usuarioActual") Usuario usuarioActual) {
 
-    return comentarioService.crearComentario(
-            ticketId,
-            request.getContenido(),
-            usuarioActual
-    );
-}
+        return comentarioService.crearComentario(
+                ticketId,
+                request.getContenido(),
+                usuarioActual
+        );
+    }
 }
