@@ -26,7 +26,7 @@ public class SecurityConfig {
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityExceptionHandler securityExceptionHandler,
-            @Value("${app.cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500}") String allowedOrigins) {
+            @Value("${app.cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500,http://0.0.0.0:5500}") String allowedOrigins) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityExceptionHandler = securityExceptionHandler;
         this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
