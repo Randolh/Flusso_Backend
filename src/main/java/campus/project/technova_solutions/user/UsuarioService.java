@@ -1,7 +1,6 @@
 
 package campus.project.technova_solutions.user;
 
-import campus.project.technova_solutions.exception.ConflictException;
 import campus.project.technova_solutions.enums.Rol;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,7 +21,7 @@ public class UsuarioService {
     }
 
     public List<Usuario> listarTecnicos() {
-        return usuarioRepository.findByRol(Rol.TECHNICIAN);
+        return usuarioRepository.findByRolAndActivoTrue(Rol.TECHNICIAN);
     }
 
     public Usuario registrarUsuario(Usuario usuario) {
@@ -30,18 +29,21 @@ public class UsuarioService {
         String email = usuario.getEmail().trim().toLowerCase();
 
         if (usuarioRepository.existsByEmail(email)) {
-            throw new ConflictException(
+            throw new IllegalArgumentException(
                     "El correo electrónico ya está registrado."
             );
         }
 
         usuario.setEmail(email);
+
         usuario.setPassword(
                 passwordEncoder.encode(usuario.getPassword())
         );
 
-        // El registro público siempre crea usuarios normales.
         usuario.setRol(Rol.USER);
+
+        // Los usuarios registrados comienzan activos.
+        usuario.setActivo(true);
 
         usuario.setFechaCreacion(LocalDateTime.now());
 

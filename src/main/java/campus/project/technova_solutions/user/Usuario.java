@@ -34,6 +34,9 @@ public class Usuario {
 
     @Column(name = "fecha_creacion")
     private LocalDateTime fechaCreacion;
+    
+    @Column(nullable = false)
+    private boolean activo = true;
 
     // Tickets creados por el usuario
     @OneToMany(mappedBy = "usuarioSolicitante")
@@ -106,6 +109,14 @@ public class Usuario {
 
     public void setFechaCreacion(LocalDateTime fechaCreacion) {
         this.fechaCreacion = fechaCreacion;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) {
+        this.activo = activo;
     }
 
     public Set<Ticket> getTicketsSolicitados() {
