@@ -38,6 +38,8 @@ public record TicketResponseDto(
 
         @Schema(description = "Nombre del técnico asignado (null si no hay técnico)", example = "Carlos Gómez", nullable = true)
         String nombreTecnico,
+        @Schema(description = "Fecha y hora de resolución del ticket (null si aún no ha sido resuelto)", example = "2026-11-28T14:00:00", nullable = true)
+        LocalDateTime fechaResolucion,
 
         @Schema(description = "Fecha y hora de creación del ticket", example = "2026-11-28T10:00:00")
         LocalDateTime fechaCreacion,
@@ -57,6 +59,7 @@ public record TicketResponseDto(
                 ticket.getUsuarioSolicitante().getNombre(),
                 ticket.getTecnicoAsignado() != null ? ticket.getTecnicoAsignado().getId() : null,
                 ticket.getTecnicoAsignado() != null ? ticket.getTecnicoAsignado().getNombre() : null,
+                ticket.getFechaResolucion(),
                 ticket.getFechaCreacion(),
                 ticket.getFechaActualizacion()
         );
