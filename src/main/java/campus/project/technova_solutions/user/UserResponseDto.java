@@ -3,13 +3,24 @@ package campus.project.technova_solutions.user;
 
 import campus.project.technova_solutions.enums.Rol;
 import java.time.LocalDateTime;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+
+@Schema(description = "Información pública de un usuario")
 public class UserResponseDto {
 
+    @Schema(description = "ID del usuario", example = "3", accessMode = Schema.AccessMode.READ_ONLY)
     private Long id;
+
+    @Schema(description = "Nombre completo del usuario", example = "Ana Pérez")
     private String nombre;
+
+    @Schema(description = "Correo electrónico del usuario", example = "ana.perez@technova.com", format = "email")
     private String email;
+
+    @Schema(description = "Correo electrónico del usuario", example = "ana.perez@technova.com", format = "email")
     private Rol rol;
+    
     private boolean active;
     private LocalDateTime createdAt;
 
