@@ -1,5 +1,8 @@
 package campus.project.technova_solutions.ticket;
 
+import campus.project.technova_solutions.exception.ConflictException;
+import campus.project.technova_solutions.exception.ForbiddenException;
+import campus.project.technova_solutions.exception.ResourceNotFoundException;
 import campus.project.technova_solutions.common.PaginaResponseDto;
 import campus.project.technova_solutions.enums.CategoriaTicket;
 import campus.project.technova_solutions.enums.EstadoTicket;
@@ -104,10 +107,10 @@ public class TicketService {
         Ticket ticket = buscarTicketPorId(ticketId);
 
         if (!ticket.getUsuarioSolicitante().getId().equals(usuarioActual.getId())) {
-            throw new RuntimeException("Solo el usuario solicitante puede modificar este ticket");
+            throw new ForbiddenException("Solo el usuario solicitante puede modificar este ticket");
         }
         if (ticket.getEstado() != EstadoTicket.ABIERTA || ticket.getTecnicoAsignado() != null) {
-            throw new RuntimeException("El ticket solo puede modificarse en estado ABIERTA y sin técnico asignado");
+            throw new ConflictException("El ticket solo puede modificarse en estado ABIERTA y sin técnico asignado");
         }
 
         ticket.setTitulo(request.titulo());
@@ -126,17 +129,17 @@ public class TicketService {
                                           Long adminId) {
         Usuario admin = buscarUsuarioPorId(adminId);
         if (admin.getRol() != Rol.ADMIN) {
-            throw new RuntimeException("Solo un administrador puede asignar técnicos a los tickets");
+            throw new ForbiddenException("Solo un administrador puede asignar técnicos a los tickets");
         }
 
         Ticket ticket = buscarTicketPorId(ticketId);
         if (ticket.getEstado() != EstadoTicket.ABIERTA && ticket.getEstado() != EstadoTicket.ASIGNADA) {
-            throw new RuntimeException("Solo se pueden asignar o reasignar tickets en estado ABIERTA o ASIGNADA");
+            throw new ConflictException("Solo se pueden asignar o reasignar tickets en estado ABIERTA o ASIGNADA");
         }
 
         Usuario tecnico = buscarUsuarioPorId(request.tecnicoId());
         if (tecnico.getRol() != Rol.TECHNICIAN) {
-            throw new RuntimeException("El usuario seleccionado no tiene el rol TECHNICIAN");
+            throw new ConflictException("El usuario seleccionado no tiene el rol TECHNICIAN");
         }
 
         LocalDateTime ahora = LocalDateTime.now();
@@ -173,7 +176,7 @@ public class TicketService {
         EstadoTicket nuevoEstado = request.estado();
 
         if (estadoActual == EstadoTicket.CERRADA) {
-            throw new RuntimeException("No se puede cambiar el estado de un ticket que ya está CERRADA");
+            throw new ConflictException("No se puede cambiar el estado de un ticket que ya está CERRADA");
         }
 
         validarTransicionEstado(ticket, usuarioActual, estadoActual, nuevoEstado);
@@ -207,12 +210,12 @@ public class TicketService {
         if (usuarioActual.getRol() == Rol.TECHNICIAN) {
             if (ticket.getTecnicoAsignado() == null
                     || !ticket.getTecnicoAsignado().getId().equals(usuarioActual.getId())) {
-                throw new RuntimeException("No tiene permisos para acceder a este ticket");
+                throw new ForbiddenException("No tiene permisos para acceder a este ticket");
             }
             return;
         }
         if (!ticket.getUsuarioSolicitante().getId().equals(usuarioActual.getId())) {
-            throw new RuntimeException("No tiene permisos para acceder a este ticket");
+            throw new ForbiddenException("No tiene permisos para acceder a este ticket");
         }
     }
 
@@ -231,29 +234,29 @@ public class TicketService {
         if (estadoActual == EstadoTicket.RESUELTA && nuevoEstado == EstadoTicket.CERRADA) {
             if (usuarioActual.getRol() != Rol.USER
                     || !ticket.getUsuarioSolicitante().getId().equals(usuarioActual.getId())) {
-                throw new RuntimeException("Solo el usuario solicitante puede cerrar un ticket resuelto");
+                throw new ForbiddenException("Solo el usuario solicitante puede cerrar un ticket resuelto");
             }
             return;
         }
 
-        throw new RuntimeException("Transición de estado no permitida: " + estadoActual + " -> " + nuevoEstado);
+        throw new ConflictException("Transición de estado no permitida: " + estadoActual + " -> " + nuevoEstado);
     }
 
     private void validarTecnicoAsignado(Ticket ticket, Usuario usuarioActual) {
         if (usuarioActual.getRol() != Rol.TECHNICIAN
                 || ticket.getTecnicoAsignado() == null
                 || !ticket.getTecnicoAsignado().getId().equals(usuarioActual.getId())) {
-            throw new RuntimeException("Solo el técnico asignado puede realizar esta transición de estado");
+            throw new ForbiddenException("Solo el técnico asignado puede realizar esta transición de estado");
         }
     }
 
     private Ticket buscarTicketPorId(Long ticketId) {
         return ticketRepository.findById(ticketId)
-                .orElseThrow(() -> new RuntimeException("Ticket no encontrado con id: " + ticketId));
+                .orElseThrow(() -> new ResourceNotFoundException("Ticket no encontrado con id: " + ticketId));
     }
 
     private Usuario buscarUsuarioPorId(Long usuarioId) {
         return usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + usuarioId));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con id: " + usuarioId));
     }
 }

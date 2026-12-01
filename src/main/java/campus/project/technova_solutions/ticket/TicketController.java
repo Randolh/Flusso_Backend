@@ -1,5 +1,7 @@
 package campus.project.technova_solutions.ticket;
 
+import campus.project.technova_solutions.exception.BadRequestException;
+import campus.project.technova_solutions.exception.UnauthorizedException;
 import campus.project.technova_solutions.common.PaginaResponseDto;
 import campus.project.technova_solutions.enums.CategoriaTicket;
 import campus.project.technova_solutions.enums.EstadoTicket;
@@ -103,21 +105,21 @@ public class TicketController {
     private Long obtenerUsuarioActualId(Authentication authentication) {
         // Resuelve el ID desde el correo del usuario autenticado en Spring Security
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new RuntimeException("Autenticación requerida");
+            throw new UnauthorizedException("Autenticación requerida");
         }
         return usuarioRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Usuario autenticado no encontrado"))
+                .orElseThrow(() -> new UnauthorizedException("Usuario autenticado no encontrado"))
                 .getId();
     }
 
     private Pageable construirPageable(int page, int size, String sort) {
         if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException("Parámetros de paginación inválidos");
+            throw new BadRequestException("Parámetros de paginación inválidos");
         }
         String[] partes = (sort == null || sort.isBlank()) ? new String[]{"fechaCreacion", "desc"} : sort.split(",");
         String campo = partes[0].trim();
         if (!CAMPOS_ORDEN_PERMITIDOS.contains(campo)) {
-            throw new IllegalArgumentException("Campo de ordenamiento inválido");
+            throw new BadRequestException("Campo de ordenamiento inválido");
         }
         Sort.Direction direccion = (partes.length > 1 && "asc".equalsIgnoreCase(partes[1].trim()))
                 ? Sort.Direction.ASC

@@ -1,6 +1,11 @@
 
 package campus.project.technova_solutions.comment;
 
+import campus.project.technova_solutions.exception.BadRequestException;
+import campus.project.technova_solutions.exception.ConflictException;
+import campus.project.technova_solutions.exception.ForbiddenException;
+import campus.project.technova_solutions.exception.ResourceNotFoundException;
+import campus.project.technova_solutions.exception.UnauthorizedException;
 import campus.project.technova_solutions.ticket.Ticket;
 import campus.project.technova_solutions.ticket.TicketRepository;
 import campus.project.technova_solutions.user.Usuario;
@@ -79,7 +84,7 @@ public class ComentarioService {
 
         return ticketRepository.findById(ticketId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new ResourceNotFoundException(
                                 "El ticket no existe."
                         )
                 );
@@ -91,7 +96,7 @@ public class ComentarioService {
 
         if (contenido == null || contenido.trim().isEmpty()) {
 
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "El comentario no puede estar vacío."
             );
         }
@@ -103,7 +108,7 @@ public class ComentarioService {
 
         if ("CERRADA".equals(ticket.getEstado())) {
 
-            throw new IllegalStateException(
+            throw new ConflictException(
                     "No se pueden agregar comentarios a un ticket cerrado."
             );
         }
@@ -117,7 +122,7 @@ public class ComentarioService {
 
         if (usuarioActual == null) {
 
-            throw new SecurityException(
+            throw new UnauthorizedException(
                     "Debes iniciar sesión."
             );
         }
@@ -150,7 +155,7 @@ public class ComentarioService {
 
         if (!tienePermiso) {
 
-            throw new SecurityException(
+            throw new ForbiddenException(
                     "No tienes permiso para acceder a este ticket."
             );
         }

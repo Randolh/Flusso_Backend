@@ -1,6 +1,7 @@
 
 package campus.project.technova_solutions.user;
 
+import campus.project.technova_solutions.exception.ConflictException;
 import campus.project.technova_solutions.enums.Rol;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,7 @@ public class UsuarioService {
         String email = usuario.getEmail().trim().toLowerCase();
 
         if (usuarioRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException(
+            throw new ConflictException(
                     "El correo electrónico ya está registrado."
             );
         }
