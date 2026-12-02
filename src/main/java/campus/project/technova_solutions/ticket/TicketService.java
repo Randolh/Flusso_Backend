@@ -1,5 +1,6 @@
 package campus.project.technova_solutions.ticket;
 
+import campus.project.technova_solutions.audit.AuditoriaService;
 import campus.project.technova_solutions.exception.ConflictException;
 import campus.project.technova_solutions.exception.ForbiddenException;
 import campus.project.technova_solutions.exception.ResourceNotFoundException;
@@ -24,13 +25,16 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final UsuarioRepository usuarioRepository;
     private final HistorialCambioRepository historialCambioRepository;
+    private final AuditoriaService auditoriaService;
 
     public TicketService(TicketRepository ticketRepository,
                          UsuarioRepository usuarioRepository,
-                         HistorialCambioRepository historialCambioRepository) {
+                         HistorialCambioRepository historialCambioRepository,
+                         AuditoriaService auditoriaService) {
         this.ticketRepository = ticketRepository;
         this.usuarioRepository = usuarioRepository;
         this.historialCambioRepository = historialCambioRepository;
+        this.auditoriaService = auditoriaService;
     }
 
     @Transactional
@@ -138,12 +142,13 @@ public class TicketService {
         }
 
         Usuario tecnico = buscarUsuarioPorId(request.tecnicoId());
-        if (tecnico.getRol() != Rol.TECHNICIAN) {
-            throw new ConflictException("El usuario seleccionado no tiene el rol TECHNICIAN");
+        if (tecnico.getRol() != Rol.TECHNICIAN || !tecnico.isActivo()) {
+            throw new ConflictException("El usuario seleccionado no es un técnico activo");
         }
 
         LocalDateTime ahora = LocalDateTime.now();
         EstadoTicket estadoAnterior = ticket.getEstado();
+        Usuario tecnicoAnterior = ticket.getTecnicoAsignado();
 
         ticket.setTecnicoAsignado(tecnico);
         ticket.setEstado(EstadoTicket.ASIGNADA);
@@ -151,7 +156,7 @@ public class TicketService {
 
         Ticket actualizado = ticketRepository.save(ticket);
 
-        if (estadoAnterior != EstadoTicket.ASIGNADA) {
+        if (estadoAnterior == EstadoTicket.ABIERTA) {
             HistorialCambio historial = new HistorialCambio(
                     estadoAnterior,
                     EstadoTicket.ASIGNADA,
@@ -160,6 +165,12 @@ public class TicketService {
                     ahora
             );
             historialCambioRepository.save(historial);
+            auditoriaService.registrar("TICKET_ASIGNADO", "TICKET", actualizado.getId(),
+                    "Asignado a técnico: " + tecnico.getNombre(), admin);
+        } else {
+            String nombrePrevio = tecnicoAnterior != null ? tecnicoAnterior.getNombre() : "N/A";
+            auditoriaService.registrar("TICKET_REASIGNADO", "TICKET", actualizado.getId(),
+                    "Reasignado de " + nombrePrevio + " a " + tecnico.getNombre(), admin);
         }
 
         return TicketResponseDto.desde(actualizado);
