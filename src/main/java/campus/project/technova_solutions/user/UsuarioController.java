@@ -2,6 +2,7 @@
 package campus.project.technova_solutions.user;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -17,7 +18,19 @@ public class UsuarioController {
         this.usuarioService = usuarioService;
     }
 
-    // GET: CONSULTAR TODOS LOS TÉCNICOS ACTIVOS
+    // GET: CONSULTAR PERFIL Y ROL ACTUAL DEL USUARIO AUTENTICADO
+    @GetMapping("/me")
+    public UserResponseDto obtenerPerfilActual(
+            @RequestAttribute("usuarioActual") Usuario usuarioActual) {
+        return new UserResponseDto(
+                usuarioActual.getId(),
+                usuarioActual.getNombre(),
+                usuarioActual.getEmail(),
+                usuarioActual.getRol()
+        );
+    }
+
+    // GET: CONSULTAR TODOS LOS TÉCNICOS
     @GetMapping("/technicians")
     public List<UserResponseDto> listarTecnicos() {
 
@@ -27,9 +40,7 @@ public class UsuarioController {
                         usuario.getId(),
                         usuario.getNombre(),
                         usuario.getEmail(),
-                        usuario.getRol(),
-                        usuario.isActivo(),
-                        usuario.getFechaCreacion()
+                        usuario.getRol()
                 ))
                 .toList();
     }

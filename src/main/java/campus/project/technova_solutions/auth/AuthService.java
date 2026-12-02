@@ -1,6 +1,7 @@
 
 package campus.project.technova_solutions.auth;
 
+import campus.project.technova_solutions.exception.UnauthorizedException;
 import campus.project.technova_solutions.security.JwtService;
 import campus.project.technova_solutions.user.Usuario;
 import campus.project.technova_solutions.user.UsuarioService;
@@ -44,9 +45,7 @@ public class AuthService {
                 usuarioRegistrado.getId(),
                 usuarioRegistrado.getNombre(),
                 usuarioRegistrado.getEmail(),
-                usuarioRegistrado.getRol(),
-                usuarioRegistrado.isActivo(),
-                usuarioRegistrado.getFechaCreacion()
+                usuarioRegistrado.getRol()
         );
     }
 
@@ -56,22 +55,16 @@ public class AuthService {
 
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new UnauthorizedException(
                                 "Correo o contraseña incorrectos."
                         )
                 );
-
-        if (!usuario.isActivo()) {
-            throw new IllegalArgumentException(
-                    "Correo o contraseña incorrectos."
-            );
-        }
 
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 usuario.getPassword())) {
 
-            throw new IllegalArgumentException(
+            throw new UnauthorizedException(
                     "Correo o contraseña incorrectos."
             );
         }

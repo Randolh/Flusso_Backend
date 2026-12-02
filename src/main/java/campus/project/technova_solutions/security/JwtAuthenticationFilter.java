@@ -62,8 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         .orElse(null);
 
                 if (usuario != null
-        && usuario.isActivo()
-        && jwtService.validarToken(token, usuario)) {
+                        && jwtService.validarToken(token, usuario)) {
 
                     var authorities = List.of(
                             new SimpleGrantedAuthority(
@@ -73,7 +72,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     var authentication =
                             new UsernamePasswordAuthenticationToken(
-                                    usuario,
+                                    usuario.getEmail(),
                                     null,
                                     authorities
                             );
