@@ -3,6 +3,8 @@ package campus.project.technova_solutions.user;
 
 import campus.project.technova_solutions.enums.Rol;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDateTime;
+
 
 @Schema(description = "Información pública de un usuario")
 public class UserResponseDto {
@@ -18,21 +20,35 @@ public class UserResponseDto {
 
     @Schema(description = "Rol del usuario en el sistema", example = "USER")
     private Rol rol;
+    
+    private boolean active;
+    private LocalDateTime createdAt;
 
     public UserResponseDto() {
     }
 
-    public UserResponseDto(Long id, String nombre,
-                               String email, Rol rol) {
+       
+     public UserResponseDto(
+            Long id,
+            String nombre,
+            String email,
+            Rol rol,
+            boolean active,
+            LocalDateTime createdAt) {    
+        
         this.id = id;
         this.nombre = nombre;
         this.email = email;
         this.rol = rol;
+        this.active = active;
+        this.createdAt = createdAt;
+        
     }
 
     public Long getId() {
         return id;
     }
+    
 
     public String getNombre() {
         return nombre;
@@ -60,5 +76,22 @@ public class UserResponseDto {
 
     public void setRol(Rol rol) {
         this.rol = rol;
+       
+    }
+    
+     public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }
