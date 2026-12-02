@@ -63,8 +63,8 @@ public class AuthService {
                         )
                 );
         
-          if (!usuario.isActivo()) {
-            throw new IllegalArgumentException(
+        if (!usuario.isActivo()) {
+            throw new UnauthorizedException(
                     "Correo o contraseña incorrectos."
             );
         }
