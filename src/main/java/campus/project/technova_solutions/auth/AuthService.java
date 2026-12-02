@@ -18,6 +18,7 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    
 
     public AuthService(
             UsuarioService usuarioService,
@@ -45,7 +46,9 @@ public class AuthService {
                 usuarioRegistrado.getId(),
                 usuarioRegistrado.getNombre(),
                 usuarioRegistrado.getEmail(),
-                usuarioRegistrado.getRol()
+                usuarioRegistrado.getRol(),
+                  usuarioRegistrado.isActivo(),
+                usuarioRegistrado.getFechaCreacion()
         );
     }
 
@@ -59,6 +62,12 @@ public class AuthService {
                                 "Correo o contraseña incorrectos."
                         )
                 );
+        
+          if (!usuario.isActivo()) {
+            throw new IllegalArgumentException(
+                    "Correo o contraseña incorrectos."
+            );
+        }
 
         if (!passwordEncoder.matches(
                 request.getPassword(),
