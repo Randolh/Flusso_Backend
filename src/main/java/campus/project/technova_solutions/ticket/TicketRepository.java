@@ -47,6 +47,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     List<Ticket> findByEstadoIn(List<EstadoTicket> estados);
 
+    List<Ticket> findByFechaResolucionIsNotNull();
+
     @Query("""
             SELECT t.tecnicoAsignado.id, t.tecnicoAsignado.nombre,
                    COUNT(t),
