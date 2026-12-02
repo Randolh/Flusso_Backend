@@ -41,16 +41,16 @@ public class TicketController {
             @RequestParam(required = false) Long tecnicoId,
             @RequestParam(required = false) Long id,
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) EstadoTicket estado,
-            @RequestParam(required = false) PrioridadTicket prioridad,
-            @RequestParam(required = false) CategoriaTicket categoria,
+            @RequestParam(required = false) EstadoTicket status,
+            @RequestParam(required = false) PrioridadTicket priority,
+            @RequestParam(required = false) CategoriaTicket category,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "fechaCreacion,desc") String sort) {
         Long usuarioActualId = obtenerUsuarioActualId(authentication);
         Pageable pageable = construirPageable(page, size, sort);
         return ResponseEntity.ok(ticketService.listarTickets(
-                usuarioActualId, solicitanteId, tecnicoId, id, search, estado, prioridad, categoria, pageable));
+                usuarioActualId, solicitanteId, tecnicoId, id, search, status, priority, category, pageable));
     }
 
     // Consulta el detalle de un ticket validando permisos de lectura
