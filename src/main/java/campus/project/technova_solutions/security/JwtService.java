@@ -43,7 +43,6 @@ public class JwtService {
 
         return Jwts.builder()
                 .subject(usuario.getEmail())
-                .claim("role", usuario.getRol().name())
                 .issuedAt(fechaActual)
                 .expiration(fechaExpiracion)
                 .signWith(secretKey)
@@ -52,10 +51,6 @@ public class JwtService {
 
     public String extraerEmail(String token) {
         return extraerClaims(token).getSubject();
-    }
-
-    public String extraerRol(String token) {
-        return extraerClaims(token).get("role", String.class);
     }
 
     public boolean validarToken(String token, Usuario usuario) {
