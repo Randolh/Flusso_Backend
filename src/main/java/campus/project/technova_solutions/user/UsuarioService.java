@@ -22,7 +22,8 @@ public class UsuarioService {
     }
 
     public List<Usuario> listarTecnicos() {
-        return usuarioRepository.findByRol(Rol.TECHNICIAN);
+        return usuarioRepository.findByRolAndActivoTrue(Rol.TECHNICIAN);
+
     }
 
     public Usuario registrarUsuario(Usuario usuario) {
@@ -43,6 +44,9 @@ public class UsuarioService {
         // El registro público siempre crea usuarios normales.
         usuario.setRol(Rol.USER);
 
+         // Los usuarios registrados comienzan activos.
+        usuario.setActivo(true);
+        
         usuario.setFechaCreacion(LocalDateTime.now());
 
         return usuarioRepository.save(usuario);

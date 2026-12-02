@@ -26,7 +26,11 @@ public class UsuarioController {
                 usuarioActual.getId(),
                 usuarioActual.getNombre(),
                 usuarioActual.getEmail(),
-                usuarioActual.getRol()
+                usuarioActual.getRol(),
+                usuarioActual.isActivo(),
+               usuarioActual.getFechaCreacion()
+        
+                
         );
     }
 
@@ -40,7 +44,9 @@ public class UsuarioController {
                         usuario.getId(),
                         usuario.getNombre(),
                         usuario.getEmail(),
-                        usuario.getRol()
+                        usuario.getRol(),
+                        usuario.isActivo(),
+                        usuario.getFechaCreacion()
                 ))
                 .toList();
     }
