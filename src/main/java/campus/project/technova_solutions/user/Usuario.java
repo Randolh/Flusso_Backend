@@ -32,7 +32,7 @@ public class Usuario {
     @Column(nullable = false, length = 20)
     private Rol rol;
 
-    @Column(name = "fecha_creacion")
+    @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
     
     @Column(nullable = false)
@@ -55,6 +55,13 @@ public class Usuario {
     private Set<HistorialCambio> cambiosRealizados = new HashSet<>();
 
     public Usuario() {
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.fechaCreacion == null) {
+            this.fechaCreacion = LocalDateTime.now();
+        }
     }
 
     public Usuario(String nombre, String email, String password,
