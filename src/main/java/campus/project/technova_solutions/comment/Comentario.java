@@ -27,10 +27,17 @@ public class Comentario {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario autor;
 
-    @Column(name = "fecha_creacion")
+    @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
     public Comentario() {
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.fechaCreacion == null) {
+            this.fechaCreacion = LocalDateTime.now();
+        }
     }
 
     public Comentario(String contenido, Ticket ticket,
