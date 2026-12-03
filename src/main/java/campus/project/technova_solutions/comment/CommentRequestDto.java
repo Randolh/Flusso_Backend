@@ -9,7 +9,8 @@ import jakarta.validation.constraints.Size;
 public class CommentRequestDto {
 
     @NotBlank(message = "El comentario no puede estar vacío")
-    @Schema(description = "Texto del comentario", example = "Se reemplazó el cable de red", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Size(max = 500, message = "El comentario no puede superar los 500 caracteres")
+    @Schema(description = "Texto del comentario", example = "Se reemplazó el cable de red", maxLength = 500, requiredMode = Schema.RequiredMode.REQUIRED)
     private String contenido;
 
     public CommentRequestDto() {
