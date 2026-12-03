@@ -15,8 +15,8 @@ public record CrearTicketRequestDto(
         String titulo,
 
         @NotBlank(message = "La descripción es obligatoria")
-        @Size(min = 10, message = "La descripción debe tener al menos 10 caracteres")
-        @Schema(description = "Descripción detallada del problema", example = "El monitor de la oficina 204 no muestra imagen desde esta mañana", minLength = 10, requiredMode = Schema.RequiredMode.REQUIRED)
+        @Size(min = 10, max = 500, message = "La descripción debe tener entre 10 y 500 caracteres")
+        @Schema(description = "Descripción detallada del problema", example = "El monitor de la oficina 204 no muestra imagen desde esta mañana", minLength = 10, maxLength = 500, requiredMode = Schema.RequiredMode.REQUIRED)
         String descripcion,
 
         @NotNull(message = "La categoría es obligatoria")
