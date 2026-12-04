@@ -7,9 +7,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -70,6 +73,23 @@ public class UsuarioController {
                         usuario.getFechaCreacion()
                 ))
                 .toList();
+    }
+
+    // POST: CREAR UN USUARIO CON ROL ESPECÍFICO (SOLO ADMIN)
+    @Operation(summary = "Crear usuario", description = "Permite a un administrador crear un usuario con rol USER, TECHNICIAN o ADMIN y registra el evento en auditoría.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Usuario creado correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)"),
+            @ApiResponse(responseCode = "409", description = "El correo electrónico ya está registrado")
+    })
+    @PostMapping
+    public ResponseEntity<UserResponseDto> crearUsuario(
+            @Valid @RequestBody CrearUsuarioAdminRequestDto request,
+            @Parameter(hidden = true) @RequestAttribute("usuarioActual") Usuario adminActual) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(usuarioService.crearUsuarioPorAdmin(request, adminActual));
     }
 
     // PATCH: CAMBIAR EL ROL DE OTRO USUARIO (SOLO ADMIN)
