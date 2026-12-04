@@ -89,4 +89,22 @@ public class UsuarioController {
             @Parameter(hidden = true) @RequestAttribute("usuarioActual") Usuario adminActual) {
         return usuarioService.cambiarRol(id, request.rol(), adminActual);
     }
+
+    // PATCH: ACTIVAR O DESACTIVAR LA CUENTA DE OTRO USUARIO (SOLO ADMIN)
+    @Operation(summary = "Activar o desactivar usuario", description = "Cambia el estado activo/inactivo de otro usuario y registra el evento en auditoría (solo ADMIN).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado del usuario actualizado correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)"),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Un administrador no puede modificar el estado de su propia cuenta")
+    })
+    @PatchMapping("/{id}/status")
+    public UserResponseDto cambiarEstado(
+            @Parameter(description = "ID del usuario a modificar") @PathVariable Long id,
+            @Valid @RequestBody CambiarEstadoUsuarioRequestDto request,
+            @Parameter(hidden = true) @RequestAttribute("usuarioActual") Usuario adminActual) {
+        return usuarioService.cambiarEstado(id, request.active(), adminActual);
+    }
 }

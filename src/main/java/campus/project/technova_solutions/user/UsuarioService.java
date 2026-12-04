@@ -93,4 +93,39 @@ public class UsuarioService {
                 guardado.getFechaCreacion()
         );
     }
+
+    // Activa o desactiva la cuenta de otro usuario y registra el evento en auditoría.
+    @Transactional
+    public UserResponseDto cambiarEstado(Long id, boolean active, Usuario adminActual) {
+
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Usuario no encontrado con id: " + id
+                ));
+
+        if (usuario.getId().equals(adminActual.getId())) {
+            throw new ConflictException("No puedes modificar el estado de tu propia cuenta");
+        }
+
+        boolean estadoAnterior = usuario.isActivo();
+        usuario.setActivo(active);
+        Usuario guardado = usuarioRepository.save(usuario);
+
+        auditoriaService.registrar(
+                active ? "USER_ACTIVATED" : "USER_DEACTIVATED",
+                "USER",
+                guardado.getId(),
+                "Cambio de estado para " + guardado.getEmail() + ": " + estadoAnterior + " -> " + active,
+                adminActual
+        );
+
+        return new UserResponseDto(
+                guardado.getId(),
+                guardado.getNombre(),
+                guardado.getEmail(),
+                guardado.getRol(),
+                guardado.isActivo(),
+                guardado.getFechaCreacion()
+        );
+    }
 }
