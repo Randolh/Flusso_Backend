@@ -33,7 +33,31 @@ public class UsuarioService {
     }
 
     public Usuario registrarUsuario(Usuario usuario) {
+        return guardarNuevoUsuario(usuario, Rol.USER);
+    }
 
+    // Crea un usuario con rol específico desde el panel administrativo y lo registra en auditoría.
+    @Transactional
+    public UserResponseDto crearUsuarioPorAdmin(CrearUsuarioAdminRequestDto request, Usuario adminActual) {
+        Usuario nuevo = new Usuario();
+        nuevo.setNombre(request.nombre().trim());
+        nuevo.setEmail(request.email());
+        nuevo.setPassword(request.password());
+
+        Usuario guardado = guardarNuevoUsuario(nuevo, request.rol());
+
+        auditoriaService.registrar(
+                "USER_CREATED",
+                "USER",
+                guardado.getId(),
+                "Usuario creado por administrador: " + guardado.getEmail() + " (rol: " + guardado.getRol() + ")",
+                adminActual
+        );
+
+        return toResponseDto(guardado);
+    }
+
+    private Usuario guardarNuevoUsuario(Usuario usuario, Rol rol) {
         String email = usuario.getEmail().trim().toLowerCase();
 
         if (usuarioRepository.existsByEmail(email)) {
@@ -43,19 +67,23 @@ public class UsuarioService {
         }
 
         usuario.setEmail(email);
-        usuario.setPassword(
-                passwordEncoder.encode(usuario.getPassword())
-        );
-
-        // El registro público siempre crea usuarios normales.
-        usuario.setRol(Rol.USER);
-
-         // Los usuarios registrados comienzan activos.
+        usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
+        usuario.setRol(rol);
         usuario.setActivo(true);
-        
         usuario.setFechaCreacion(LocalDateTime.now());
 
         return usuarioRepository.save(usuario);
+    }
+
+    private UserResponseDto toResponseDto(Usuario usuario) {
+        return new UserResponseDto(
+                usuario.getId(),
+                usuario.getNombre(),
+                usuario.getEmail(),
+                usuario.getRol(),
+                usuario.isActivo(),
+                usuario.getFechaCreacion()
+        );
     }
 
     // Cambia el rol de otro usuario y registra el evento en auditoría.
