@@ -1,8 +1,17 @@
 
 package campus.project.technova_solutions.user;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -10,6 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
+@Tag(name = "Usuarios", description = "Consulta de perfil propio, técnicos activos y gestión de roles")
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
@@ -19,9 +29,14 @@ public class UsuarioController {
     }
 
     // GET: CONSULTAR PERFIL Y ROL ACTUAL DEL USUARIO AUTENTICADO
+    @Operation(summary = "Consultar perfil propio", description = "Devuelve los datos del usuario autenticado.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Perfil obtenido correctamente"),
+            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido")
+    })
     @GetMapping("/me")
     public UserResponseDto obtenerPerfilActual(
-            @RequestAttribute("usuarioActual") Usuario usuarioActual) {
+            @Parameter(hidden = true) @RequestAttribute("usuarioActual") Usuario usuarioActual) {
         return new UserResponseDto(
                 usuarioActual.getId(),
                 usuarioActual.getNombre(),
@@ -35,6 +50,12 @@ public class UsuarioController {
     }
 
     // GET: CONSULTAR TODOS LOS TÉCNICOS
+    @Operation(summary = "Listar técnicos activos", description = "Devuelve los técnicos activos (solo ADMIN).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Técnicos obtenidos correctamente"),
+            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)")
+    })
     @GetMapping("/technicians")
     public List<UserResponseDto> listarTecnicos() {
 
@@ -49,5 +70,23 @@ public class UsuarioController {
                         usuario.getFechaCreacion()
                 ))
                 .toList();
+    }
+
+    // PATCH: CAMBIAR EL ROL DE OTRO USUARIO (SOLO ADMIN)
+    @Operation(summary = "Cambiar rol de un usuario", description = "Actualiza el rol de otro usuario y registra el cambio en auditoría (solo ADMIN).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Rol actualizado correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)"),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Un administrador no puede modificar su propio rol")
+    })
+    @PatchMapping("/{id}/role")
+    public UserResponseDto cambiarRol(
+            @Parameter(description = "ID del usuario a modificar") @PathVariable Long id,
+            @Valid @RequestBody CambiarRolRequestDto request,
+            @Parameter(hidden = true) @RequestAttribute("usuarioActual") Usuario adminActual) {
+        return usuarioService.cambiarRol(id, request.rol(), adminActual);
     }
 }
