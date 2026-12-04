@@ -21,7 +21,10 @@ public class UserResponseDto {
     @Schema(description = "Rol del usuario en el sistema", example = "USER")
     private Rol rol;
     
+    @Schema(description = "Indica si el usuario está activo", example = "true")
     private boolean active;
+
+    @Schema(description = "Fecha y hora de creación de la cuenta", example = "2026-12-01T10:00:00")
     private LocalDateTime createdAt;
 
     public UserResponseDto() {
