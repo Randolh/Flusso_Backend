@@ -74,6 +74,21 @@ public class UsuarioController {
                 ))
                 .toList();
     }
+    
+        // GET: CONSULTAR TODOS LOS USUARIOS (SOLO ADMIN)
+    @Operation(
+            summary = "Listar todos los usuarios",
+            description = "Devuelve todos los usuarios registrados para el panel de administración (solo ADMIN)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Usuarios obtenidos correctamente"),
+            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)")
+    })
+    @GetMapping
+    public List<UserResponseDto> listarUsuarios() {
+        return usuarioService.listarUsuarios();
+    }
 
     // POST: CREAR UN USUARIO CON ROL ESPECÍFICO (SOLO ADMIN)
     @Operation(summary = "Crear usuario", description = "Permite a un administrador crear un usuario con rol USER, TECHNICIAN o ADMIN y registra el evento en auditoría.")
