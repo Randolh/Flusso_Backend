@@ -11,5 +11,7 @@ public record EstadisticaTecnicoResponseDto(
         @Schema(description = "Total de tickets asignados", example = "8")
         long cantidadAsignados,
         @Schema(description = "Total de tickets resueltos o cerrados", example = "6")
-        long cantidadResueltos
+        long cantidadResueltos,
+        @Schema(description = "Tiempo promedio de resolución en horas del técnico", example = "5.25")
+        double promedioHorasResolucion
 ) {}

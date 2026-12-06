@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -48,6 +49,16 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByEstadoIn(List<EstadoTicket> estados);
 
     List<Ticket> findByFechaResolucionIsNotNull();
+
+    List<Ticket> findByFechaResolucionIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
+
+    List<Ticket> findByTecnicoAsignadoIsNotNull();
+
+    List<Ticket> findByTecnicoAsignadoIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
 
     @Query("""
             SELECT t.tecnicoAsignado.id, t.tecnicoAsignado.nombre,
