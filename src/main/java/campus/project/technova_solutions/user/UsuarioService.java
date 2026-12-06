@@ -36,6 +36,15 @@ public class UsuarioService {
         return guardarNuevoUsuario(usuario, Rol.USER);
     }
 
+    // Lista todos los usuarios para el panel de administración.
+    @Transactional(readOnly = true)
+    public List<UserResponseDto> listarUsuarios() {
+        return usuarioRepository.findAll()
+                .stream()
+                .map(this::toResponseDto)
+                .toList();
+    }
+    
     // Crea un usuario con rol específico desde el panel administrativo y lo registra en auditoría.
     @Transactional
     public UserResponseDto crearUsuarioPorAdmin(CrearUsuarioAdminRequestDto request, Usuario adminActual) {
