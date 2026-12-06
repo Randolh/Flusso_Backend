@@ -1,0 +1,109 @@
+package campus.project.technova_solutions.report;
+
+import campus.project.technova_solutions.enums.EstadoTicket;
+import campus.project.technova_solutions.exception.BadRequestException;
+import campus.project.technova_solutions.ticket.Ticket;
+import campus.project.technova_solutions.ticket.TicketRepository;
+import campus.project.technova_solutions.user.Usuario;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ReportServiceTest {
+
+    @Mock
+    private TicketRepository ticketRepository;
+
+    @InjectMocks
+    private ReportService reportService;
+
+    private Usuario crearTecnico(Long id, String nombre) {
+        Usuario u = new Usuario();
+        ReflectionTestUtils.setField(u, "id", id);
+        u.setNombre(nombre);
+        return u;
+    }
+
+    private Ticket crearTicket(EstadoTicket estado, Usuario tecnico, LocalDateTime creacion, LocalDateTime resolucion) {
+        Ticket t = new Ticket();
+        t.setEstado(estado);
+        t.setTecnicoAsignado(tecnico);
+        t.setFechaCreacion(creacion);
+        t.setFechaResolucion(resolucion);
+        return t;
+    }
+
+    @Test
+    void porDefectoUsaMesActualYCalculaPromedioPorTecnico() {
+        Usuario tech1 = crearTecnico(1L, "José Ramírez");
+        Usuario tech2 = crearTecnico(2L, "Carlos Méndez");
+
+        LocalDateTime base = LocalDate.now().withDayOfMonth(1).atTime(8, 0);
+        Ticket t1 = crearTicket(EstadoTicket.RESUELTA, tech1, base, base.plusHours(4));
+        Ticket t2 = crearTicket(EstadoTicket.CERRADA, tech1, base, base.plusHours(8));
+        Ticket t3 = crearTicket(EstadoTicket.EN_PROCESO, tech2, base, null);
+
+        when(ticketRepository.findByFechaResolucionIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(any(), any()))
+                .thenReturn(List.of(t1, t2));
+        when(ticketRepository.findByTecnicoAsignadoIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(any(), any()))
+                .thenReturn(List.of(t1, t2, t3));
+
+        ReporteAvanzadoResponseDto reporte = reportService.obtenerReporteAvanzado(null, null, false);
+
+        assertEquals(LocalDate.now().withDayOfMonth(1), reporte.fechaInicio());
+        assertEquals(LocalDate.now(), reporte.fechaFin());
+        assertEquals(6.0, reporte.promedioHorasResolucion());
+        assertEquals(2, reporte.ticketsPorTecnico().size());
+
+        EstadisticaTecnicoResponseDto est1 = reporte.ticketsPorTecnico().get(0);
+        assertEquals(1L, est1.tecnicoId());
+        assertEquals(2L, est1.cantidadAsignados());
+        assertEquals(2L, est1.cantidadResueltos());
+        assertEquals(6.0, est1.promedioHorasResolucion());
+
+        EstadisticaTecnicoResponseDto est2 = reporte.ticketsPorTecnico().get(1);
+        assertEquals(2L, est2.tecnicoId());
+        assertEquals(1L, est2.cantidadAsignados());
+        assertEquals(0L, est2.cantidadResueltos());
+        assertEquals(0.0, est2.promedioHorasResolucion());
+    }
+
+    @Test
+    void conAllTrueConsultaHistoricoCompletoSinFechas() {
+        Usuario tech = crearTecnico(1L, "José Ramírez");
+        LocalDateTime base = LocalDateTime.of(2026, 10, 5, 10, 0);
+        Ticket t = crearTicket(EstadoTicket.RESUELTA, tech, base, base.plusHours(12));
+
+        when(ticketRepository.findByFechaResolucionIsNotNull()).thenReturn(List.of(t));
+        when(ticketRepository.findByTecnicoAsignadoIsNotNull()).thenReturn(List.of(t));
+
+        ReporteAvanzadoResponseDto reporte = reportService.obtenerReporteAvanzado(null, null, true);
+
+        assertNull(reporte.fechaInicio());
+        assertNull(reporte.fechaFin());
+        assertEquals(12.0, reporte.promedioHorasResolucion());
+        assertEquals(1, reporte.ticketsPorTecnico().size());
+        assertEquals(12.0, reporte.ticketsPorTecnico().get(0).promedioHorasResolucion());
+    }
+
+    @Test
+    void rechazaRangoCuandoFechaInicialEsMayorQueFinal() {
+        LocalDate from = LocalDate.of(2026, 12, 10);
+        LocalDate to = LocalDate.of(2026, 12, 1);
+
+        assertThrows(BadRequestException.class, () -> reportService.obtenerReporteAvanzado(from, to, false));
+        verifyNoInteractions(ticketRepository);
+    }
+}

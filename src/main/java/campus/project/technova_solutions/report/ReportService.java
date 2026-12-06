@@ -2,13 +2,19 @@ package campus.project.technova_solutions.report;
 
 import campus.project.technova_solutions.enums.EstadoTicket;
 import campus.project.technova_solutions.enums.Rol;
+import campus.project.technova_solutions.exception.BadRequestException;
 import campus.project.technova_solutions.ticket.Ticket;
 import campus.project.technova_solutions.ticket.TicketRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ReportService {
@@ -52,26 +58,79 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public ReporteAvanzadoResponseDto obtenerReporteAvanzado() {
-        List<Ticket> ticketsResueltos = ticketRepository.findByFechaResolucionIsNotNull();
-        // Evita división por cero cuando aún no existen tickets resueltos
-        double promedioHoras = 0.0;
-        if (!ticketsResueltos.isEmpty()) {
-            double totalHoras = ticketsResueltos.stream()
-                    .mapToDouble(t -> Duration.between(t.getFechaCreacion(), t.getFechaResolucion()).toMinutes() / 60.0)
-                    .sum();
-            promedioHoras = Math.round((totalHoras / ticketsResueltos.size()) * 100.0) / 100.0;
+    public ReporteAvanzadoResponseDto obtenerReporteAvanzado(LocalDate from, LocalDate to, boolean all) {
+        LocalDate fechaInicio = null;
+        LocalDate fechaFin = null;
+        List<Ticket> ticketsResueltos;
+        List<Ticket> ticketsAsignados;
+
+        if (all) {
+            ticketsResueltos = ticketRepository.findByFechaResolucionIsNotNull();
+            ticketsAsignados = ticketRepository.findByTecnicoAsignadoIsNotNull();
+        } else {
+            LocalDate hoy = LocalDate.now();
+            fechaInicio = (from != null) ? from : (to != null ? to.withDayOfMonth(1) : hoy.withDayOfMonth(1));
+            fechaFin = (to != null) ? to : hoy;
+
+            if (fechaInicio.isAfter(fechaFin)) {
+                throw new BadRequestException("La fecha inicial no puede ser posterior a la fecha final");
+            }
+
+            LocalDateTime inicioDt = fechaInicio.atStartOfDay();
+            LocalDateTime finExclusivo = fechaFin.plusDays(1).atStartOfDay();
+
+            ticketsResueltos = ticketRepository
+                    .findByFechaResolucionIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+                            inicioDt, finExclusivo);
+            ticketsAsignados = ticketRepository
+                    .findByTecnicoAsignadoIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+                            inicioDt, finExclusivo);
         }
 
-        List<EstadisticaTecnicoResponseDto> porTecnico = ticketRepository.contarTicketsPorTecnico().stream()
-                .map(fila -> new EstadisticaTecnicoResponseDto(
-                        (Long) fila[0],
-                        (String) fila[1],
-                        ((Number) fila[2]).longValue(),
-                        ((Number) fila[3]).longValue()
-                ))
+        double promedioGlobal = calcularPromedioHoras(ticketsResueltos);
+
+        Map<Long, List<Ticket>> agrupadosPorTecnico = ticketsAsignados.stream()
+                .collect(Collectors.groupingBy(t -> t.getTecnicoAsignado().getId()));
+
+        List<EstadisticaTecnicoResponseDto> porTecnico = agrupadosPorTecnico.entrySet().stream()
+                .map(entry -> construirEstadisticaTecnico(entry.getKey(), entry.getValue()))
+                .sorted(Comparator.comparingLong(EstadisticaTecnicoResponseDto::cantidadAsignados).reversed()
+                        .thenComparing(EstadisticaTecnicoResponseDto::nombreTecnico, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
-        return new ReporteAvanzadoResponseDto(promedioHoras, porTecnico);
+        return new ReporteAvanzadoResponseDto(fechaInicio, fechaFin, promedioGlobal, porTecnico);
+    }
+
+    private EstadisticaTecnicoResponseDto construirEstadisticaTecnico(Long tecnicoId, List<Ticket> ticketsTecnico) {
+        String nombreTecnico = ticketsTecnico.get(0).getTecnicoAsignado().getNombre();
+        long cantidadAsignados = ticketsTecnico.size();
+
+        List<Ticket> resueltos = ticketsTecnico.stream()
+                .filter(t -> t.getEstado() == EstadoTicket.RESUELTA || t.getEstado() == EstadoTicket.CERRADA)
+                .toList();
+
+        return new EstadisticaTecnicoResponseDto(
+                tecnicoId,
+                nombreTecnico,
+                cantidadAsignados,
+                resueltos.size(),
+                calcularPromedioHoras(resueltos)
+        );
+    }
+
+    private double calcularPromedioHoras(List<Ticket> tickets) {
+        List<Double> duraciones = tickets.stream()
+                .filter(t -> t.getFechaCreacion() != null
+                        && t.getFechaResolucion() != null
+                        && !t.getFechaResolucion().isBefore(t.getFechaCreacion()))
+                .map(t -> Duration.between(t.getFechaCreacion(), t.getFechaResolucion()).toMinutes() / 60.0)
+                .toList();
+
+        if (duraciones.isEmpty()) {
+            return 0.0;
+        }
+
+        double totalHoras = duraciones.stream().mapToDouble(Double::doubleValue).sum();
+        return Math.round((totalHoras / duraciones.size()) * 100.0) / 100.0;
     }
 }
