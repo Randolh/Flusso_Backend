@@ -1,6 +1,7 @@
 package campus.project.technova_solutions.report;
 
 import campus.project.technova_solutions.enums.EstadoTicket;
+import campus.project.technova_solutions.enums.Rol;
 import campus.project.technova_solutions.exception.BadRequestException;
 import campus.project.technova_solutions.ticket.Ticket;
 import campus.project.technova_solutions.ticket.TicketRepository;
@@ -104,6 +105,34 @@ class ReportServiceTest {
         LocalDate to = LocalDate.of(2026, 12, 1);
 
         assertThrows(BadRequestException.class, () -> reportService.obtenerReporteAvanzado(from, to, false));
+        assertThrows(BadRequestException.class, () -> reportService.obtenerResumen(1L, Rol.ADMIN, from, to, false));
         verifyNoInteractions(ticketRepository);
+    }
+
+    @Test
+    void resumenPorDefectoUsaMesActualParaAdmin() {
+        when(ticketRepository.countByFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(any(), any())).thenReturn(10L);
+        when(ticketRepository.countByEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(any(), any(), any()))
+                .thenReturn(2L);
+
+        ResumenDashboardResponseDto resumen = reportService.obtenerResumen(1L, Rol.ADMIN, null, null, false);
+
+        assertEquals(LocalDate.now().withDayOfMonth(1), resumen.fechaInicio());
+        assertEquals(LocalDate.now(), resumen.fechaFin());
+        assertEquals(10L, resumen.totalTickets());
+        assertEquals(2L, resumen.ticketsAbiertos());
+    }
+
+    @Test
+    void resumenConAllTrueConsultaHistoricoParaUsuario() {
+        when(ticketRepository.countByUsuarioSolicitanteId(5L)).thenReturn(7L);
+        when(ticketRepository.countByUsuarioSolicitanteIdAndEstado(5L, EstadoTicket.ABIERTA)).thenReturn(3L);
+
+        ResumenDashboardResponseDto resumen = reportService.obtenerResumen(5L, Rol.USER, null, null, true);
+
+        assertNull(resumen.fechaInicio());
+        assertNull(resumen.fechaFin());
+        assertEquals(7L, resumen.totalTickets());
+        assertEquals(3L, resumen.ticketsAbiertos());
     }
 }

@@ -46,6 +46,37 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     long countByTecnicoAsignadoIdAndEstado(Long tecnicoAsignadoId, EstadoTicket estado);
 
+    long countByFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
+
+    long countByEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+            EstadoTicket estado,
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
+
+    long countByUsuarioSolicitanteIdAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+            Long usuarioSolicitanteId,
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
+
+    long countByUsuarioSolicitanteIdAndEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+            Long usuarioSolicitanteId,
+            EstadoTicket estado,
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
+
+    long countByTecnicoAsignadoIdAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+            Long tecnicoAsignadoId,
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
+
+    long countByTecnicoAsignadoIdAndEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+            Long tecnicoAsignadoId,
+            EstadoTicket estado,
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
+
     List<Ticket> findByEstadoIn(List<EstadoTicket> estados);
 
     List<Ticket> findByFechaResolucionIsNotNull();

@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -26,19 +27,23 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public ResumenDashboardResponseDto obtenerResumen(Long usuarioId, Rol rol) {
+    public ResumenDashboardResponseDto obtenerResumen(Long usuarioId, Rol rol, LocalDate from, LocalDate to, boolean all) {
+        RangoFechas rango = resolverRango(from, to, all);
+
+        if (rango == null) {
+            return construirResumenPorRol(null, null, usuarioId, rol);
+        }
+        return construirResumenPorRolConRango(rango, usuarioId, rol);
+    }
+
+    private ResumenDashboardResponseDto construirResumenPorRol(LocalDate inicio, LocalDate fin, Long usuarioId, Rol rol) {
         if (rol == Rol.USER) {
-            return new ResumenDashboardResponseDto(
-                    ticketRepository.countByUsuarioSolicitanteId(usuarioId),
-                    ticketRepository.countByUsuarioSolicitanteIdAndEstado(usuarioId, EstadoTicket.ABIERTA),
-                    ticketRepository.countByUsuarioSolicitanteIdAndEstado(usuarioId, EstadoTicket.ASIGNADA),
-                    ticketRepository.countByUsuarioSolicitanteIdAndEstado(usuarioId, EstadoTicket.EN_PROCESO),
-                    ticketRepository.countByUsuarioSolicitanteIdAndEstado(usuarioId, EstadoTicket.RESUELTA),
-                    ticketRepository.countByUsuarioSolicitanteIdAndEstado(usuarioId, EstadoTicket.CERRADA)
-            );
+            return mapearResumen(inicio, fin, ticketRepository.countByUsuarioSolicitanteId(usuarioId),
+                    estado -> ticketRepository.countByUsuarioSolicitanteIdAndEstado(usuarioId, estado));
         }
         if (rol == Rol.TECHNICIAN) {
             return new ResumenDashboardResponseDto(
+                    inicio, fin,
                     ticketRepository.countByTecnicoAsignadoId(usuarioId),
                     0L,
                     ticketRepository.countByTecnicoAsignadoIdAndEstado(usuarioId, EstadoTicket.ASIGNADA),
@@ -47,45 +52,64 @@ public class ReportService {
                     ticketRepository.countByTecnicoAsignadoIdAndEstado(usuarioId, EstadoTicket.CERRADA)
             );
         }
+        return mapearResumen(inicio, fin, ticketRepository.count(), ticketRepository::countByEstado);
+    }
+
+    private ResumenDashboardResponseDto construirResumenPorRolConRango(RangoFechas rango, Long usuarioId, Rol rol) {
+        LocalDateTime i = rango.inicioDt();
+        LocalDateTime f = rango.finExclusivo();
+
+        if (rol == Rol.USER) {
+            return mapearResumen(rango.inicio(), rango.fin(),
+                    ticketRepository.countByUsuarioSolicitanteIdAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(usuarioId, i, f),
+                    estado -> ticketRepository.countByUsuarioSolicitanteIdAndEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(usuarioId, estado, i, f));
+        }
+        if (rol == Rol.TECHNICIAN) {
+            return new ResumenDashboardResponseDto(
+                    rango.inicio(), rango.fin(),
+                    ticketRepository.countByTecnicoAsignadoIdAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(usuarioId, i, f),
+                    0L,
+                    ticketRepository.countByTecnicoAsignadoIdAndEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(usuarioId, EstadoTicket.ASIGNADA, i, f),
+                    ticketRepository.countByTecnicoAsignadoIdAndEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(usuarioId, EstadoTicket.EN_PROCESO, i, f),
+                    ticketRepository.countByTecnicoAsignadoIdAndEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(usuarioId, EstadoTicket.RESUELTA, i, f),
+                    ticketRepository.countByTecnicoAsignadoIdAndEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(usuarioId, EstadoTicket.CERRADA, i, f)
+            );
+        }
+        return mapearResumen(rango.inicio(), rango.fin(),
+                ticketRepository.countByFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(i, f),
+                estado -> ticketRepository.countByEstadoAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(estado, i, f));
+    }
+
+    private ResumenDashboardResponseDto mapearResumen(
+            LocalDate inicio,
+            LocalDate fin,
+            long total,
+            Function<EstadoTicket, Long> countByEstado) {
         return new ResumenDashboardResponseDto(
-                ticketRepository.count(),
-                ticketRepository.countByEstado(EstadoTicket.ABIERTA),
-                ticketRepository.countByEstado(EstadoTicket.ASIGNADA),
-                ticketRepository.countByEstado(EstadoTicket.EN_PROCESO),
-                ticketRepository.countByEstado(EstadoTicket.RESUELTA),
-                ticketRepository.countByEstado(EstadoTicket.CERRADA)
+                inicio,
+                fin,
+                total,
+                countByEstado.apply(EstadoTicket.ABIERTA),
+                countByEstado.apply(EstadoTicket.ASIGNADA),
+                countByEstado.apply(EstadoTicket.EN_PROCESO),
+                countByEstado.apply(EstadoTicket.RESUELTA),
+                countByEstado.apply(EstadoTicket.CERRADA)
         );
     }
 
     @Transactional(readOnly = true)
     public ReporteAvanzadoResponseDto obtenerReporteAvanzado(LocalDate from, LocalDate to, boolean all) {
-        LocalDate fechaInicio = null;
-        LocalDate fechaFin = null;
-        List<Ticket> ticketsResueltos;
-        List<Ticket> ticketsAsignados;
+        RangoFechas rango = resolverRango(from, to, all);
 
-        if (all) {
-            ticketsResueltos = ticketRepository.findByFechaResolucionIsNotNull();
-            ticketsAsignados = ticketRepository.findByTecnicoAsignadoIsNotNull();
-        } else {
-            LocalDate hoy = LocalDate.now();
-            fechaInicio = (from != null) ? from : (to != null ? to.withDayOfMonth(1) : hoy.withDayOfMonth(1));
-            fechaFin = (to != null) ? to : hoy;
+        List<Ticket> ticketsResueltos = (rango == null)
+                ? ticketRepository.findByFechaResolucionIsNotNull()
+                : ticketRepository.findByFechaResolucionIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+                        rango.inicioDt(), rango.finExclusivo());
 
-            if (fechaInicio.isAfter(fechaFin)) {
-                throw new BadRequestException("La fecha inicial no puede ser posterior a la fecha final");
-            }
-
-            LocalDateTime inicioDt = fechaInicio.atStartOfDay();
-            LocalDateTime finExclusivo = fechaFin.plusDays(1).atStartOfDay();
-
-            ticketsResueltos = ticketRepository
-                    .findByFechaResolucionIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
-                            inicioDt, finExclusivo);
-            ticketsAsignados = ticketRepository
-                    .findByTecnicoAsignadoIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
-                            inicioDt, finExclusivo);
-        }
+        List<Ticket> ticketsAsignados = (rango == null)
+                ? ticketRepository.findByTecnicoAsignadoIsNotNull()
+                : ticketRepository.findByTecnicoAsignadoIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+                        rango.inicioDt(), rango.finExclusivo());
 
         double promedioGlobal = calcularPromedioHoras(ticketsResueltos);
 
@@ -98,7 +122,27 @@ public class ReportService {
                         .thenComparing(EstadisticaTecnicoResponseDto::nombreTecnico, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
-        return new ReporteAvanzadoResponseDto(fechaInicio, fechaFin, promedioGlobal, porTecnico);
+        return new ReporteAvanzadoResponseDto(
+                rango != null ? rango.inicio() : null,
+                rango != null ? rango.fin() : null,
+                promedioGlobal,
+                porTecnico
+        );
+    }
+
+    private RangoFechas resolverRango(LocalDate from, LocalDate to, boolean all) {
+        if (all) {
+            return null;
+        }
+        LocalDate hoy = LocalDate.now();
+        LocalDate fechaInicio = (from != null) ? from : (to != null ? to.withDayOfMonth(1) : hoy.withDayOfMonth(1));
+        LocalDate fechaFin = (to != null) ? to : hoy;
+
+        if (fechaInicio.isAfter(fechaFin)) {
+            throw new BadRequestException("La fecha inicial no puede ser posterior a la fecha final");
+        }
+
+        return new RangoFechas(fechaInicio, fechaFin, fechaInicio.atStartOfDay(), fechaFin.plusDays(1).atStartOfDay());
     }
 
     private EstadisticaTecnicoResponseDto construirEstadisticaTecnico(Long tecnicoId, List<Ticket> ticketsTecnico) {
@@ -133,4 +177,6 @@ public class ReportService {
         double totalHoras = duraciones.stream().mapToDouble(Double::doubleValue).sum();
         return Math.round((totalHoras / duraciones.size()) * 100.0) / 100.0;
     }
+
+    private record RangoFechas(LocalDate inicio, LocalDate fin, LocalDateTime inicioDt, LocalDateTime finExclusivo) {}
 }
