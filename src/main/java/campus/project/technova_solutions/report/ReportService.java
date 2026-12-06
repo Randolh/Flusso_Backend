@@ -8,9 +8,11 @@ import campus.project.technova_solutions.ticket.TicketRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +21,16 @@ import java.util.stream.Collectors;
 
 @Service
 public class ReportService {
+
+    private static final List<Map.Entry<DayOfWeek, String>> DIAS_SEMANA = List.of(
+            Map.entry(DayOfWeek.MONDAY, "Lun"),
+            Map.entry(DayOfWeek.TUESDAY, "Mar"),
+            Map.entry(DayOfWeek.WEDNESDAY, "Mié"),
+            Map.entry(DayOfWeek.THURSDAY, "Jue"),
+            Map.entry(DayOfWeek.FRIDAY, "Vie"),
+            Map.entry(DayOfWeek.SATURDAY, "Sáb"),
+            Map.entry(DayOfWeek.SUNDAY, "Dom")
+    );
 
     private final TicketRepository ticketRepository;
 
@@ -126,8 +138,32 @@ public class ReportService {
                 rango != null ? rango.inicio() : null,
                 rango != null ? rango.fin() : null,
                 promedioGlobal,
-                porTecnico
+                porTecnico,
+                calcularResolucionSemanal()
         );
+    }
+
+    private List<ResolucionDiariaResponseDto> calcularResolucionSemanal() {
+        LocalDate lunes = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDateTime inicioSemana = lunes.atStartOfDay();
+        LocalDateTime finSemana = lunes.plusWeeks(1).atStartOfDay();
+
+        List<Ticket> ticketsSemana = ticketRepository
+                .findByFechaResolucionGreaterThanEqualAndFechaResolucionLessThan(inicioSemana, finSemana);
+
+        Map<DayOfWeek, List<Ticket>> porDia = ticketsSemana.stream()
+                .filter(t -> (t.getEstado() == EstadoTicket.RESUELTA || t.getEstado() == EstadoTicket.CERRADA)
+                        && t.getFechaCreacion() != null
+                        && t.getFechaResolucion() != null
+                        && !t.getFechaResolucion().isBefore(t.getFechaCreacion()))
+                .collect(Collectors.groupingBy(t -> t.getFechaResolucion().toLocalDate().getDayOfWeek()));
+
+        return DIAS_SEMANA.stream()
+                .map(entry -> new ResolucionDiariaResponseDto(
+                        entry.getValue(),
+                        calcularPromedioHoras(porDia.getOrDefault(entry.getKey(), List.of()))
+                ))
+                .toList();
     }
 
     private RangoFechas resolverRango(LocalDate from, LocalDate to, boolean all) {

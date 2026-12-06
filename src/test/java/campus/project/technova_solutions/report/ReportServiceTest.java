@@ -135,4 +135,27 @@ class ReportServiceTest {
         assertEquals(7L, resumen.totalTickets());
         assertEquals(3L, resumen.ticketsAbiertos());
     }
+
+    @Test
+    void calculaResolucionSemanalPorDiaDeLunesADomingo() {
+        LocalDate lunes = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        LocalDateTime creacionLunes = lunes.atTime(8, 0);
+        Ticket tLunes = crearTicket(EstadoTicket.RESUELTA, null, creacionLunes, creacionLunes.plusHours(4));
+
+        LocalDateTime creacionMiercoles = lunes.plusDays(2).atTime(9, 0);
+        Ticket tMiercoles = crearTicket(EstadoTicket.CERRADA, null, creacionMiercoles, creacionMiercoles.plusHours(6));
+
+        when(ticketRepository.findByFechaResolucionGreaterThanEqualAndFechaResolucionLessThan(any(), any()))
+                .thenReturn(List.of(tLunes, tMiercoles));
+
+        ReporteAvanzadoResponseDto reporte = reportService.obtenerReporteAvanzado(null, null, true);
+
+        assertEquals(7, reporte.resolucionSemanal().size());
+        assertEquals("Lun", reporte.resolucionSemanal().get(0).dia());
+        assertEquals(4.0, reporte.resolucionSemanal().get(0).horas());
+        assertEquals(0.0, reporte.resolucionSemanal().get(1).horas());
+        assertEquals("Mié", reporte.resolucionSemanal().get(2).dia());
+        assertEquals(6.0, reporte.resolucionSemanal().get(2).horas());
+        assertEquals("Dom", reporte.resolucionSemanal().get(6).dia());
+    }
 }

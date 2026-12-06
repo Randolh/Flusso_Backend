@@ -85,6 +85,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             LocalDateTime inicio,
             LocalDateTime finExclusivo);
 
+    List<Ticket> findByFechaResolucionGreaterThanEqualAndFechaResolucionLessThan(
+            LocalDateTime inicio,
+            LocalDateTime finExclusivo);
+
     List<Ticket> findByTecnicoAsignadoIsNotNull();
 
     List<Ticket> findByTecnicoAsignadoIsNotNullAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
