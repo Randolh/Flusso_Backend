@@ -1,4 +1,4 @@
-spring.application.name=technova_solutions
+spring.application.name=flusso
 
 # DATABASE MySQL
 spring.datasource.url=jdbc:mysql://localhost:3306/technova_db

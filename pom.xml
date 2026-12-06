@@ -9,9 +9,9 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>campus.project</groupId>
-	<artifactId>technova_solutions</artifactId>
+	<artifactId>flusso_backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
+	<name>Flusso</name>
 	<description/>
 	<url/>
 	<licenses>
