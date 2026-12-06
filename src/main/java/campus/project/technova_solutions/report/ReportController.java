@@ -27,15 +27,22 @@ public class ReportController {
         this.reportService = reportService;
     }
 
-    @Operation(summary = "Obtener resumen del dashboard", description = "Devuelve el conteo real de tickets desde MySQL acotado al alcance del rol autenticado.")
+    @Operation(summary = "Obtener resumen del dashboard", description = "Devuelve el conteo real de tickets desde MySQL acotado al alcance del rol autenticado, filtrando por rango de fechas (por defecto el mes actual) o histórico completo con all=true.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Indicadores obtenidos correctamente"),
+            @ApiResponse(responseCode = "400", description = "Rango de fechas inválido"),
             @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido")
     })
     @GetMapping("/summary")
     public ResponseEntity<ResumenDashboardResponseDto> resumen(
-            @Parameter(hidden = true) @RequestAttribute("usuarioActual") Usuario usuarioActual) {
-        return ResponseEntity.ok(reportService.obtenerResumen(usuarioActual.getId(), usuarioActual.getRol()));
+            @Parameter(hidden = true) @RequestAttribute("usuarioActual") Usuario usuarioActual,
+            @Parameter(description = "Fecha inicial del rango (YYYY-MM-DD). Por defecto: primer día del mes actual", example = "2026-12-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Fecha final del rango (YYYY-MM-DD). Por defecto: fecha actual", example = "2026-12-05")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "Si es true, ignora el rango de fechas y devuelve el histórico completo", example = "false")
+            @RequestParam(defaultValue = "false") boolean all) {
+        return ResponseEntity.ok(reportService.obtenerResumen(usuarioActual.getId(), usuarioActual.getRol(), from, to, all));
     }
 
     @Operation(summary = "Obtener estadísticas avanzadas", description = "Calcula el tiempo promedio global y por técnico de resolución en horas, filtrando por rango de fechas (por defecto el mes actual) o histórico completo con all=true (solo ADMIN).")
