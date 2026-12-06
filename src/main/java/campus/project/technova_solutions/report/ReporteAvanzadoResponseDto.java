@@ -14,5 +14,7 @@ public record ReporteAvanzadoResponseDto(
         @Schema(description = "Tiempo promedio global de resolución en horas", example = "4.5")
         double promedioHorasResolucion,
         @Schema(description = "Desglose de tickets atendidos por cada técnico")
-        List<EstadisticaTecnicoResponseDto> ticketsPorTecnico
+        List<EstadisticaTecnicoResponseDto> ticketsPorTecnico,
+        @Schema(description = "Promedio de resolución por día de la semana actual (Lun-Dom)")
+        List<ResolucionDiariaResponseDto> resolucionSemanal
 ) {}
