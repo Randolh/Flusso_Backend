@@ -49,10 +49,10 @@ public class Ticket {
     @JoinColumn(name = "tecnico_id")
     private Usuario tecnicoAsignado;
 
-    @Column(name = "fecha_creacion")
+    @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    @Column(name = "fecha_actualizacion")
+    @Column(name = "fecha_actualizacion", nullable = false)
     private LocalDateTime fechaActualizacion;
 
     @Column(name = "fecha_resolucion")
@@ -67,6 +67,22 @@ public class Ticket {
     private Set<HistorialCambio> historial = new HashSet<>();
 
     public Ticket() {
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        LocalDateTime ahora = LocalDateTime.now();
+        if (this.fechaCreacion == null) {
+            this.fechaCreacion = ahora;
+        }
+        if (this.fechaActualizacion == null) {
+            this.fechaActualizacion = ahora;
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.fechaActualizacion = LocalDateTime.now();
     }
 
     public Ticket(String titulo, String descripcion,

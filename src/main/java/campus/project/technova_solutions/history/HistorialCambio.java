@@ -34,10 +34,17 @@ public class HistorialCambio {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuarioResponsable;
 
-    @Column(name = "fecha_cambio")
+    @Column(name = "fecha_cambio", nullable = false, updatable = false)
     private LocalDateTime fechaCambio;
 
     public HistorialCambio() {
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.fechaCambio == null) {
+            this.fechaCambio = LocalDateTime.now();
+        }
     }
 
     public HistorialCambio(EstadoTicket estadoAnterior,
