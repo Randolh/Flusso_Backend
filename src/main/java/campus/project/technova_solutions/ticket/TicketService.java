@@ -13,11 +13,15 @@ import campus.project.technova_solutions.history.HistorialCambio;
 import campus.project.technova_solutions.history.HistorialCambioRepository;
 import campus.project.technova_solutions.user.Usuario;
 import campus.project.technova_solutions.user.UsuarioRepository;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class TicketService {
@@ -82,17 +86,37 @@ public class TicketService {
         }
 
         String busquedaNormalizada = (search == null || search.isBlank()) ? null : search.trim();
+        Long filtroSolicitanteFinal = filtroSolicitante;
+        Long filtroTecnicoFinal = filtroTecnico;
 
-        return PaginaResponseDto.desde(ticketRepository.buscarFiltrados(
-                filtroSolicitante,
-                filtroTecnico,
-                ticketId,
-                busquedaNormalizada,
-                estado,
-                prioridad,
-                categoria,
-                pageable
-        ).map(TicketResponseDto::desde));
+        Specification<Ticket> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (filtroSolicitanteFinal != null) {
+                predicates.add(cb.equal(root.get("usuarioSolicitante").get("id"), filtroSolicitanteFinal));
+            }
+            if (filtroTecnicoFinal != null) {
+                predicates.add(cb.equal(root.get("tecnicoAsignado").get("id"), filtroTecnicoFinal));
+            }
+            if (ticketId != null) {
+                predicates.add(cb.equal(root.get("id"), ticketId));
+            }
+            if (busquedaNormalizada != null) {
+                predicates.add(cb.like(cb.lower(root.get("titulo")), "%" + busquedaNormalizada.toLowerCase() + "%"));
+            }
+            if (estado != null) {
+                predicates.add(cb.equal(root.get("estado"), estado));
+            }
+            if (prioridad != null) {
+                predicates.add(cb.equal(root.get("prioridad"), prioridad));
+            }
+            if (categoria != null) {
+                predicates.add(cb.equal(root.get("categoria"), categoria));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        return PaginaResponseDto.desde(ticketRepository.findAll(spec, pageable)
+                .map(TicketResponseDto::desde));
     }
 
     @Transactional(readOnly = true)

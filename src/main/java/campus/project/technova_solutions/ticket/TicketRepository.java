@@ -3,38 +3,16 @@ package campus.project.technova_solutions.ticket;
 import campus.project.technova_solutions.enums.CategoriaTicket;
 import campus.project.technova_solutions.enums.EstadoTicket;
 import campus.project.technova_solutions.enums.PrioridadTicket;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
-public interface TicketRepository extends JpaRepository<Ticket, Long> {
-
-    @Query("""
-            SELECT t FROM Ticket t
-            WHERE (:usuarioSolicitanteId IS NULL OR t.usuarioSolicitante.id = :usuarioSolicitanteId)
-              AND (:tecnicoAsignadoId IS NULL OR t.tecnicoAsignado.id = :tecnicoAsignadoId)
-              AND (:ticketId IS NULL OR t.id = :ticketId)
-              AND (:search IS NULL OR LOWER(t.titulo) LIKE LOWER(CONCAT('%', :search, '%')))
-              AND (:estado IS NULL OR t.estado = :estado)
-              AND (:prioridad IS NULL OR t.prioridad = :prioridad)
-              AND (:categoria IS NULL OR t.categoria = :categoria)
-            """)
-    Page<Ticket> buscarFiltrados(
-            @Param("usuarioSolicitanteId") Long usuarioSolicitanteId,
-            @Param("tecnicoAsignadoId") Long tecnicoAsignadoId,
-            @Param("ticketId") Long ticketId,
-            @Param("search") String search,
-            @Param("estado") EstadoTicket estado,
-            @Param("prioridad") PrioridadTicket prioridad,
-            @Param("categoria") CategoriaTicket categoria,
-            Pageable pageable);
+public interface TicketRepository extends JpaRepository<Ticket, Long>, JpaSpecificationExecutor<Ticket> {
 
     long countByEstado(EstadoTicket estado);
 
