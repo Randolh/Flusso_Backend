@@ -21,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Set;
 
 @RestController
@@ -63,6 +64,35 @@ public class TicketController {
         Pageable pageable = construirPageable(page, size, sort);
         return ResponseEntity.ok(ticketService.listarTickets(
                 usuarioActualId, solicitanteId, tecnicoId, id, search, status, priority, category, pageable));
+    }
+
+    // Lista tickets activos cuyo SLA de resolución ya venció (solo ADMIN)
+    @Operation(summary = "Listar tickets vencidos", description = "Retorna los tickets abiertos, asignados o en proceso cuya fecha límite de resolución es anterior al momento actual (solo ADMIN).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Tickets vencidos obtenidos correctamente"),
+            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)")
+    })
+    @GetMapping("/vencidos")
+    public ResponseEntity<List<TicketResponseDto>> listarTicketsVencidos(Authentication authentication) {
+        Long usuarioActualId = obtenerUsuarioActualId(authentication);
+        return ResponseEntity.ok(ticketService.listarTicketsVencidos(usuarioActualId));
+    }
+
+    // Consulta el estado del SLA de un ticket (dueño, técnico asignado o ADMIN)
+    @Operation(summary = "Consultar estado SLA del ticket", description = "Retorna minutos restantes, indicador de vencimiento y porcentaje consumido del SLA.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado SLA obtenido correctamente"),
+            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para acceder al ticket"),
+            @ApiResponse(responseCode = "404", description = "Ticket no encontrado")
+    })
+    @GetMapping("/{id}/sla-status")
+    public ResponseEntity<SlaStatusResponseDto> obtenerEstadoSla(
+            @Parameter(description = "ID del ticket") @PathVariable Long id,
+            Authentication authentication) {
+        Long usuarioActualId = obtenerUsuarioActualId(authentication);
+        return ResponseEntity.ok(ticketService.obtenerEstadoSla(id, usuarioActualId));
     }
 
     // Consulta el detalle de un ticket validando permisos de lectura
