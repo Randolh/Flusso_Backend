@@ -63,7 +63,8 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/users/**",
                     "/api/audit/**",
-                    "/api/reports/advanced"
+                    "/api/reports/advanced",
+                    "/api/technicians/**"
                 ).hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
