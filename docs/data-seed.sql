@@ -150,7 +150,152 @@ INSERT INTO tickets (titulo, descripcion, categoria, prioridad, estado, usuario_
 ('Cambio de patch cord dañado en puesto 14',
  'Conector RJ45 sin seguro provocaba desconexiones al mover el escritorio.',
  'REDES', 'BAJA', 'CERRADA', @user1_id, @tech3_id,
- DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 90 HOUR), DATE_SUB(NOW(), INTERVAL 93 HOUR));
+ DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 90 HOUR), DATE_SUB(NOW(), INTERVAL 93 HOUR)),
+
+-- Tickets adicionales del mes pasado (para comparativa vs. período anterior)
+('Actualización de BIOS en laptops de ventas',
+ 'Equipos presentan reinicios aleatorios en modo suspensión.',
+ 'HARDWARE', 'MEDIA', 'CERRADA', @user2_id, @tech1_id,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 2 DAY),
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 2 DAY) + INTERVAL 6 HOUR,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 2 DAY) + INTERVAL 5 HOUR),
+
+('Bloqueo de cuenta en ERP corporativo',
+ 'Usuario excedió intentos de acceso tras cambio de clave.',
+ 'ACCESOS', 'ALTA', 'CERRADA', @user3_id, @tech2_id,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 5 DAY),
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 5 DAY) + INTERVAL 3 HOUR,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 5 DAY) + INTERVAL 2 HOUR),
+
+('Lentitud en VPN desde sucursal norte',
+ 'Alta latencia al consultar reportes internos por túnel IPSec.',
+ 'REDES', 'ALTA', 'CERRADA', @user4_id, @tech3_id,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 9 DAY),
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 9 DAY) + INTERVAL 10 HOUR,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 9 DAY) + INTERVAL 9 HOUR),
+
+('Error de permisos en módulo de inventarios',
+ 'No permite registrar devoluciones de bodega central.',
+ 'SOFTWARE', 'CRITICA', 'RESUELTA', @user1_id, @tech1_id,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 14 DAY),
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 14 DAY) + INTERVAL 4 HOUR,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 14 DAY) + INTERVAL 4 HOUR),
+
+('Reemplazo de teclado inalámbrico en recepción',
+ 'Teclas numéricas sin respuesta por desgaste.',
+ 'HARDWARE', 'BAJA', 'CERRADA', @user2_id, @tech2_id,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 18 DAY),
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 18 DAY) + INTERVAL 7 HOUR,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 18 DAY) + INTERVAL 6 HOUR),
+
+('Configuración de impresora de etiquetas en almacén',
+ 'Requiere ajuste de margen y driver Zebra en estación 3.',
+ 'OTROS', 'MEDIA', 'CERRADA', @user3_id, @tech3_id,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 22 DAY),
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 22 DAY) + INTERVAL 8 HOUR,
+ DATE_ADD(DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH), INTERVAL 22 DAY) + INTERVAL 8 HOUR),
+
+-- Tickets resueltos distribuidos en la semana actual (Lun-Dom) para la gráfica semanal
+('Falla en lector biométrico de entrada principal',
+ 'El reloj marcador no sincroniza registros con el servidor de nómina.',
+ 'HARDWARE', 'ALTA', 'RESUELTA', @user1_id, @tech1_id,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 0 DAY) + INTERVAL 8 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 0 DAY) + INTERVAL 12 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 0 DAY) + INTERVAL 11 HOUR),
+
+('Acceso denegado a carpeta compartida de proyectos',
+ 'Se perdió el grupo de seguridad tras migración de usuario.',
+ 'ACCESOS', 'MEDIA', 'CERRADA', @user2_id, @tech2_id,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 1 DAY) + INTERVAL 9 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 1 DAY) + INTERVAL 12 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 1 DAY) + INTERVAL 11 HOUR),
+
+('Caída de servicio DNS interno en piso 3',
+ 'Equipos no resuelven nombres de aplicaciones locales.',
+ 'REDES', 'CRITICA', 'RESUELTA', @user3_id, @tech3_id,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 2 DAY) + INTERVAL 8 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 2 DAY) + INTERVAL 14 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 2 DAY) + INTERVAL 14 HOUR),
+
+('Error de certificado en aplicación de facturación',
+ 'Navegador muestra advertencia de certificado caducado en intranet.',
+ 'SOFTWARE', 'ALTA', 'CERRADA', @user4_id, @tech1_id,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 3 DAY) + INTERVAL 10 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 3 DAY) + INTERVAL 14 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 3 DAY) + INTERVAL 13 HOUR),
+
+('Configuración de correo en nuevo dispositivo móvil',
+ 'Sincronización de calendario y firma corporativa.',
+ 'OTROS', 'BAJA', 'RESUELTA', @user1_id, @tech2_id,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 4 DAY) + INTERVAL 9 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 4 DAY) + INTERVAL 11 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 4 DAY) + INTERVAL 11 HOUR),
+
+('Revisión de switch en sala de servidores',
+ 'Puerto 12 mostraba pérdida de paquetes intermitente.',
+ 'REDES', 'MEDIA', 'CERRADA', @user2_id, @tech3_id,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 5 DAY) + INTERVAL 9 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 5 DAY) + INTERVAL 14 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 5 DAY) + INTERVAL 14 HOUR),
+
+('Mantenimiento urgente de servidor de respaldos',
+ 'Validación de tareas programadas y espacio en disco.',
+ 'SOFTWARE', 'ALTA', 'RESUELTA', @user3_id, @tech1_id,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 6 DAY) + INTERVAL 10 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 6 DAY) + INTERVAL 13 HOUR,
+ DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 6 DAY) + INTERVAL 13 HOUR),
+
+-- Tickets activos adicionales del mes actual para variedad en KPIs
+('Solicitud de acceso VPN para trabajo remoto',
+ 'Colaborador de auditoría requiere credenciales VPN temporales.',
+ 'ACCESOS', 'MEDIA', 'ABIERTA', @user4_id, NULL,
+ DATE_SUB(NOW(), INTERVAL 10 HOUR), DATE_SUB(NOW(), INTERVAL 10 HOUR), NULL),
+
+('Monitor parpadea al encender en estación 8',
+ 'Posible falla en cable DisplayPort o fuente interna del monitor.',
+ 'HARDWARE', 'BAJA', 'ABIERTA', @user2_id, NULL,
+ DATE_SUB(NOW(), INTERVAL 6 HOUR), DATE_SUB(NOW(), INTERVAL 6 HOUR), NULL),
+
+('Actualización de cliente ERP en contabilidad',
+ 'Requiere instalar parche 4.2 para nuevo formato fiscal.',
+ 'SOFTWARE', 'ALTA', 'ASIGNADA', @user1_id, @tech2_id,
+ DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 8 HOUR), NULL),
+
+('Revisión de puntos de acceso Wi-Fi en piso 4',
+ 'Señal débil en sala de capacitación durante reuniones.',
+ 'REDES', 'MEDIA', 'EN_PROCESO', @user3_id, @tech3_id,
+ DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 2 HOUR), NULL),
+
+-- Tickets con SLA vencido para pruebas de alertas y /api/tickets/vencidos
+('Falla crítica en servidor de correo corporativo',
+ 'El servicio SMTP dejó de responder para todas las sucursales.',
+ 'REDES', 'CRITICA', 'EN_PROCESO', @user1_id, @tech1_id,
+ DATE_SUB(NOW(), INTERVAL 7 HOUR), DATE_SUB(NOW(), INTERVAL 5 HOUR), NULL),
+
+('Bloqueo masivo de sesiones en portal de clientes',
+ 'Usuarios externos reciben error 503 tras iniciar sesión.',
+ 'ACCESOS', 'ALTA', 'ASIGNADA', @user2_id, @tech2_id,
+ DATE_SUB(NOW(), INTERVAL 14 HOUR), DATE_SUB(NOW(), INTERVAL 10 HOUR), NULL),
+
+('Error al timbrar facturas electrónicas',
+ 'El conector fiscal devuelve timeout al generar comprobantes.',
+ 'SOFTWARE', 'MEDIA', 'ABIERTA', @user3_id, NULL,
+ DATE_SUB(NOW(), INTERVAL 32 HOUR), DATE_SUB(NOW(), INTERVAL 32 HOUR), NULL),
+
+('Solicitud de cambio de monitor con píxeles muertos',
+ 'Pantalla secundaria presenta línea vertical fija en recepción.',
+ 'HARDWARE', 'BAJA', 'ASIGNADA', @user4_id, @tech3_id,
+ DATE_SUB(NOW(), INTERVAL 60 HOUR), DATE_SUB(NOW(), INTERVAL 40 HOUR), NULL);
+
+-- Calcular fecha_limite_resolucion SLA según prioridad para los tickets semilla
+UPDATE tickets
+SET fecha_limite_resolucion = CASE prioridad
+    WHEN 'CRITICA' THEN DATE_ADD(fecha_creacion, INTERVAL 4 HOUR)
+    WHEN 'ALTA'    THEN DATE_ADD(fecha_creacion, INTERVAL 8 HOUR)
+    WHEN 'MEDIA'   THEN DATE_ADD(fecha_creacion, INTERVAL 24 HOUR)
+    WHEN 'BAJA'    THEN DATE_ADD(fecha_creacion, INTERVAL 48 HOUR)
+END
+WHERE id > 0 AND fecha_limite_resolucion IS NULL;
 
 SELECT @tk_asig := id FROM tickets WHERE titulo = 'Falla de audio en proyector de sala ejecutiva' ORDER BY id DESC LIMIT 1;
 SELECT @tk_proc := id FROM tickets WHERE titulo = 'Pantalla azul al conectar docking station USB-C' ORDER BY id DESC LIMIT 1;
