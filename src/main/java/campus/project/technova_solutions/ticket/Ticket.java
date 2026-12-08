@@ -58,6 +58,9 @@ public class Ticket {
     @Column(name = "fecha_resolucion")
     private LocalDateTime fechaResolucion;
 
+    @Column(name = "fecha_limite_resolucion")
+    private LocalDateTime fechaLimiteResolucion;
+
     // Comentarios del ticket
     @OneToMany(mappedBy = "ticket")
     private Set<Comentario> comentarios = new HashSet<>();
@@ -78,6 +81,32 @@ public class Ticket {
         if (this.fechaActualizacion == null) {
             this.fechaActualizacion = ahora;
         }
+        if (this.fechaLimiteResolucion == null && this.prioridad != null) {
+            this.fechaLimiteResolucion = calcularFechaLimite(this.fechaCreacion, this.prioridad);
+        }
+    }
+
+    public static LocalDateTime calcularFechaLimite(LocalDateTime fechaBase, PrioridadTicket prioridad) {
+        if (fechaBase == null || prioridad == null) {
+            return null;
+        }
+        return switch (prioridad) {
+            case CRITICA -> fechaBase.plusHours(4);
+            case ALTA -> fechaBase.plusHours(8);
+            case MEDIA -> fechaBase.plusHours(24);
+            case BAJA -> fechaBase.plusHours(48);
+        };
+    }
+
+    @Transient
+    public boolean isSlaVencido() {
+        if (this.fechaLimiteResolucion == null) {
+            return false;
+        }
+        LocalDateTime referencia = (this.estado == EstadoTicket.RESUELTA || this.estado == EstadoTicket.CERRADA)
+                ? (this.fechaResolucion != null ? this.fechaResolucion : this.fechaActualizacion)
+                : LocalDateTime.now();
+        return referencia != null && referencia.isAfter(this.fechaLimiteResolucion);
     }
 
     @PreUpdate
@@ -185,6 +214,14 @@ public class Ticket {
 
     public void setFechaResolucion(LocalDateTime fechaResolucion) {
         this.fechaResolucion = fechaResolucion;
+    }
+
+    public LocalDateTime getFechaLimiteResolucion() {
+        return fechaLimiteResolucion;
+    }
+
+    public void setFechaLimiteResolucion(LocalDateTime fechaLimiteResolucion) {
+        this.fechaLimiteResolucion = fechaLimiteResolucion;
     }
 
     public Set<Comentario> getComentarios() {
