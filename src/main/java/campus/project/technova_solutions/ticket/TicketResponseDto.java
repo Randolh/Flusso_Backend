@@ -41,6 +41,12 @@ public record TicketResponseDto(
         @Schema(description = "Fecha y hora de resolución del ticket (null si aún no ha sido resuelto)", example = "2026-11-28T14:00:00", nullable = true)
         LocalDateTime fechaResolucion,
 
+        @Schema(description = "Fecha y hora límite de resolución según SLA", example = "2026-11-28T18:00:00", nullable = true)
+        LocalDateTime fechaLimiteResolucion,
+
+        @Schema(description = "Indica si el SLA del ticket se encuentra vencido", example = "false")
+        boolean slaVencido,
+
         @Schema(description = "Fecha y hora de creación del ticket", example = "2026-11-28T10:00:00")
         LocalDateTime fechaCreacion,
 
@@ -60,6 +66,8 @@ public record TicketResponseDto(
                 ticket.getTecnicoAsignado() != null ? ticket.getTecnicoAsignado().getId() : null,
                 ticket.getTecnicoAsignado() != null ? ticket.getTecnicoAsignado().getNombre() : null,
                 ticket.getFechaResolucion(),
+                ticket.getFechaLimiteResolucion(),
+                ticket.isSlaVencido(),
                 ticket.getFechaCreacion(),
                 ticket.getFechaActualizacion()
         );
