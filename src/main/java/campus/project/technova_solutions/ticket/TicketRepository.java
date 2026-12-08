@@ -107,4 +107,20 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             GROUP BY t.tecnicoAsignado.id, t.tecnicoAsignado.nombre
             """)
     List<Object[]> contarTicketsPorTecnico();
+    
+    
+    @Query("""
+    SELECT t
+    FROM Ticket t
+    WHERE t.estado = :estado
+      AND (t.prioridad = :prioridad OR t.categoria = :categoria)
+    ORDER BY t.id ASC
+    """)
+List<Ticket> buscarTicketsAbiertosCriticosOHW(
+        @Param("estado") EstadoTicket estado,
+        @Param("prioridad") PrioridadTicket prioridad,
+        @Param("categoria") CategoriaTicket categoria
+);
+    
+    
 }

@@ -22,6 +22,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Set;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/tickets")
@@ -135,15 +136,85 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.asignarTecnico(id, request, adminId));
     }
 
+    
+@Operation(
+        summary = "Autoasignar tickets críticos y de hardware",
+        description = "Distribuye los tickets ABIERTA con prioridad CRITICA o categoría HARDWARE entre los técnicos activos con menor carga laboral (solo ADMIN)."
+)
+@ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Tickets prioritarios autoasignados correctamente"),
+        @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+        @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)"),
+        @ApiResponse(responseCode = "409", description = "No hay técnicos activos disponibles")
+})
+@PostMapping("/auto-asignar-criticos-hardware")
+public ResponseEntity<List<TicketResponseDto>> autoAsignarTicketsCriticosHardware(
+        Authentication authentication) {
+    Long adminId = obtenerUsuarioActualId(authentication);
+
+    return ResponseEntity.ok(
+            ticketService.autoAsignarTicketsCriticosHardware(adminId)
+    );
+}
+        
+    
+    ////Autoasignemostickets
+    
+@Operation(
+        summary = "Autoasignar ticket",
+        description = "Asigna automáticamente el ticket al técnico activo con menor carga de trabajo (solo ADMIN)."
+)
+@ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Ticket autoasignado correctamente"),
+        @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+        @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)"),
+        @ApiResponse(responseCode = "404", description = "Ticket no encontrado"),
+        @ApiResponse(responseCode = "409", description = "Ticket no disponible o no hay técnicos activos")
+})
+    @PostMapping("/{id}/auto-asignar")
+    public ResponseEntity<TicketResponseDto> autoAsignarTicket(
+            @Parameter(description = "ID del ticket") @PathVariable Long id,
+            Authentication authentication) {
+        Long adminId = obtenerUsuarioActualId(authentication);
+        return ResponseEntity.ok(ticketService.autoAsignarTicket(id, adminId));
+    }
+
+    
+    
+  //AUTOASIGNAR POR LOTES
+  
+@Operation(
+        summary = "Autoasignar tickets pendientes",
+        description = "Distribuye todos los tickets ABIERTA entre los técnicos activos con menor carga de trabajo (solo ADMIN)."
+)
+@ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Tickets autoasignados correctamente"),
+        @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+        @ApiResponse(responseCode = "403", description = "Acceso denegado (requiere rol ADMIN)"),
+        @ApiResponse(responseCode = "409", description = "No hay técnicos activos disponibles")
+})
+@PostMapping("/auto-asignar-pendientes")
+public ResponseEntity<List<TicketResponseDto>> autoAsignarTicketsPendientes(
+        Authentication authentication) {
+    Long adminId = obtenerUsuarioActualId(authentication);
+    return ResponseEntity.ok(
+            ticketService.autoAsignarTicketsPendientes(adminId)
+    );
+}
+  
+    
+    
+    
+    
     // Cambia el estado del ticket respetando las transiciones y roles permitidos
     @Operation(summary = "Cambiar estado", description = "Cambia el estado del ticket respetando las transiciones y roles permitidos.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Estado actualizado correctamente"),
-            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
-            @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
-            @ApiResponse(responseCode = "403", description = "Sin permisos para realizar esta transición"),
-            @ApiResponse(responseCode = "404", description = "Ticket no encontrado"),
-            @ApiResponse(responseCode = "409", description = "Transición de estado no permitida")
+        @ApiResponse(responseCode = "200", description = "Estado actualizado correctamente"),
+        @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+        @ApiResponse(responseCode = "401", description = "Autenticación requerida o token inválido"),
+        @ApiResponse(responseCode = "403", description = "Sin permisos para realizar esta transición"),
+        @ApiResponse(responseCode = "404", description = "Ticket no encontrado"),
+        @ApiResponse(responseCode = "409", description = "Transición de estado no permitida")
     })
     @PatchMapping("/{id}/status")
     public ResponseEntity<TicketResponseDto> cambiarEstado(
