@@ -107,4 +107,15 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             GROUP BY t.tecnicoAsignado.id, t.tecnicoAsignado.nombre
             """)
     List<Object[]> contarTicketsPorTecnico();
+   
+    @Query("""
+            SELECT t FROM Ticket t
+            WHERE t.estado IN :estados
+              AND t.fechaLimiteResolucion IS NOT NULL
+              AND t.fechaLimiteResolucion < :ahora
+            ORDER BY t.fechaLimiteResolucion ASC
+            """)
+    List<Ticket> findTicketsVencidos(
+            @Param("estados") List<EstadoTicket> estados,
+            @Param("ahora") LocalDateTime ahora);
 }
