@@ -14,7 +14,6 @@ public class TicketFeedback {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Calificación de la atención recibida (1 a 5)
     @Column(nullable = false)
     private Integer puntuacion;
 
@@ -24,7 +23,6 @@ public class TicketFeedback {
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    // Un ticket solo puede tener una calificación: la FK es única y obligatoria
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "ticket_id", nullable = false, unique = true,
             foreignKey = @ForeignKey(name = "fk_feedback_ticket"))

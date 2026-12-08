@@ -33,13 +33,11 @@ public class TicketFeedbackService {
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket no encontrado con id: " + ticketId));
 
-        // Solo el USER que creó el ticket puede calificarlo
         if (usuarioActual.getRol() != Rol.USER
                 || !ticket.getUsuarioSolicitante().getId().equals(usuarioActual.getId())) {
             throw new ForbiddenException("Solo el usuario creador del ticket puede calificarlo");
         }
 
-        // Estado final: solo se califica un ticket CERRADA
         if (ticket.getEstado() != EstadoTicket.CERRADA) {
             throw new BadRequestException("Solo se pueden calificar tickets en estado CERRADA. Estado actual: "
                     + ticket.getEstado());
