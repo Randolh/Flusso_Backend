@@ -17,7 +17,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class TicketService {
@@ -53,6 +55,7 @@ public class TicketService {
                 ahora
         );
         ticket.setFechaActualizacion(ahora);
+        ticket.setFechaLimiteResolucion(Ticket.calcularFechaLimite(ahora, request.prioridad()));
 
         Ticket guardado = ticketRepository.save(ticket);
         return TicketResponseDto.desde(guardado);
@@ -121,6 +124,7 @@ public class TicketService {
         ticket.setDescripcion(request.descripcion());
         ticket.setCategoria(request.categoria());
         ticket.setPrioridad(request.prioridad());
+        ticket.setFechaLimiteResolucion(Ticket.calcularFechaLimite(ticket.getFechaCreacion(), request.prioridad()));
         ticket.setFechaActualizacion(LocalDateTime.now());
 
         Ticket actualizado = ticketRepository.save(ticket);
@@ -212,6 +216,68 @@ public class TicketService {
         historialCambioRepository.save(historial);
 
         return TicketResponseDto.desde(actualizado);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TicketResponseDto> listarTicketsVencidos(Long usuarioActualId) {
+        Usuario usuarioActual = buscarUsuarioPorId(usuarioActualId);
+        if (usuarioActual.getRol() != Rol.ADMIN) {
+            throw new ForbiddenException("Solo un administrador puede consultar los tickets vencidos");
+        }
+
+        List<EstadoTicket> estadosActivos = List.of(
+                EstadoTicket.ABIERTA,
+                EstadoTicket.ASIGNADA,
+                EstadoTicket.EN_PROCESO
+        );
+
+        return ticketRepository.findTicketsVencidos(estadosActivos, LocalDateTime.now())
+                .stream()
+                .map(TicketResponseDto::desde)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public SlaStatusResponseDto obtenerEstadoSla(Long ticketId, Long usuarioActualId) {
+        Usuario usuarioActual = buscarUsuarioPorId(usuarioActualId);
+        Ticket ticket = buscarTicketPorId(ticketId);
+        validarAccesoLectura(ticket, usuarioActual);
+
+        LocalDateTime fechaCreacion = ticket.getFechaCreacion();
+        LocalDateTime fechaLimite = ticket.getFechaLimiteResolucion() != null
+                ? ticket.getFechaLimiteResolucion()
+                : Ticket.calcularFechaLimite(fechaCreacion, ticket.getPrioridad());
+
+        if (fechaCreacion == null || fechaLimite == null) {
+            return new SlaStatusResponseDto(0L, false, 0.0);
+        }
+
+        LocalDateTime referencia = obtenerInstanteReferenciaSla(ticket);
+        boolean estaVencido = referencia.isAfter(fechaLimite);
+        long minutosRestantes = Math.max(0L, Duration.between(referencia, fechaLimite).toMinutes());
+
+        long segundosTotales = Duration.between(fechaCreacion, fechaLimite).getSeconds();
+        double porcentajeConsumido = 0.0;
+        if (segundosTotales > 0) {
+            long segundosTranscurridos = Duration.between(fechaCreacion, referencia).getSeconds();
+            double porcentajeCrudo = (segundosTranscurridos * 100.0) / segundosTotales;
+            double porcentajeAcotado = Math.min(100.0, Math.max(0.0, porcentajeCrudo));
+            porcentajeConsumido = Math.round(porcentajeAcotado * 100.0) / 100.0;
+        }
+
+        return new SlaStatusResponseDto(minutosRestantes, estaVencido, porcentajeConsumido);
+    }
+
+    private LocalDateTime obtenerInstanteReferenciaSla(Ticket ticket) {
+        if (ticket.getEstado() == EstadoTicket.RESUELTA || ticket.getEstado() == EstadoTicket.CERRADA) {
+            if (ticket.getFechaResolucion() != null) {
+                return ticket.getFechaResolucion();
+            }
+            if (ticket.getFechaActualizacion() != null) {
+                return ticket.getFechaActualizacion();
+            }
+        }
+        return LocalDateTime.now();
     }
 
     private void validarAccesoLectura(Ticket ticket, Usuario usuarioActual) {
