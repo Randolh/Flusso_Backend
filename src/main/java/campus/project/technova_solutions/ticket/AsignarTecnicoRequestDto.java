@@ -8,4 +8,6 @@ public record AsignarTecnicoRequestDto(
         @NotNull(message = "El identificador del técnico es obligatorio")
         @Schema(description = "ID del usuario con rol TECHNICIAN que atenderá el ticket", example = "5", requiredMode = Schema.RequiredMode.REQUIRED)
         Long tecnicoId
+        
+        
 ) {}
