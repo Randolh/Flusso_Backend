@@ -19,6 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
+import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+
+
 @Service
 public class TicketService {
 
@@ -175,6 +181,257 @@ public class TicketService {
 
         return TicketResponseDto.desde(actualizado);
     }
+
+    //AutoAsignarTicket
+    
+@Transactional
+public TicketResponseDto autoAsignarTicket(Long ticketId, Long adminId) {
+    Usuario admin = buscarUsuarioPorId(adminId);
+
+    if (admin.getRol() != Rol.ADMIN) {
+        throw new ForbiddenException("Solo un administrador puede autoasignar tickets");
+    }
+
+    Ticket ticket = buscarTicketPorId(ticketId);
+
+    if (ticket.getEstado() != EstadoTicket.ABIERTA) {
+        throw new ConflictException("Solo se pueden autoasignar tickets en estado ABIERTA");
+    }
+
+    List<Object[]> tecnicos = usuarioRepository.buscarTecnicosActivosPorMenorCarga(
+            Rol.TECHNICIAN,
+            List.of(EstadoTicket.ASIGNADA, EstadoTicket.EN_PROCESO)
+    );
+
+    if (tecnicos.isEmpty()) {
+        throw new ConflictException(
+                "No hay personal técnico disponible para autoasignación"
+        );
+    }
+
+    Long tecnicoId = (Long) tecnicos.get(0)[0];
+    Usuario tecnico = buscarUsuarioPorId(tecnicoId);
+
+    LocalDateTime ahora = LocalDateTime.now();
+
+    EstadoTicket estadoAnterior = ticket.getEstado();
+
+    ticket.setTecnicoAsignado(tecnico);
+    ticket.setEstado(EstadoTicket.ASIGNADA);
+    ticket.setFechaActualizacion(ahora);
+
+    Ticket actualizado = ticketRepository.save(ticket);
+
+    HistorialCambio historial = new HistorialCambio(
+            estadoAnterior,
+            EstadoTicket.ASIGNADA,
+            actualizado,
+            admin,
+            ahora
+    );
+
+    historialCambioRepository.save(historial);
+
+    auditoriaService.registrar(
+            "TICKET_AUTO_ASIGNADO",
+            "TICKET",
+            actualizado.getId(),
+            "Autoasignado al técnico: " + tecnico.getNombre(),
+            admin
+    );
+
+    return TicketResponseDto.desde(actualizado);
+}
+
+
+
+@Transactional
+public List<TicketResponseDto> autoAsignarTicketsCriticosHardware(Long adminId) {
+    Usuario admin = buscarUsuarioPorId(adminId);
+
+    if (admin.getRol() != Rol.ADMIN) {
+        throw new ForbiddenException("Solo un administrador puede autoasignar tickets");
+    }
+
+    List<Ticket> ticketsPendientes = ticketRepository.buscarTicketsAbiertosCriticosOHW(
+            EstadoTicket.ABIERTA,
+            PrioridadTicket.CRITICA,
+            CategoriaTicket.HARDWARE
+    );
+
+    if (ticketsPendientes.isEmpty()) {
+        return List.of();
+    }
+
+    List<Object[]> tecnicos = usuarioRepository.buscarTecnicosActivosPorMenorCarga(
+            Rol.TECHNICIAN,
+            List.of(EstadoTicket.ASIGNADA, EstadoTicket.EN_PROCESO)
+    );
+
+    if (tecnicos.isEmpty()) {
+        throw new ConflictException(
+                "No hay personal técnico disponible para autoasignación"
+        );
+    }
+
+    Map<Long, Usuario> tecnicosPorId = new HashMap<>();
+
+    for (Object[] fila : tecnicos) {
+        Long tecnicoId = (Long) fila[0];
+        tecnicosPorId.put(tecnicoId, buscarUsuarioPorId(tecnicoId));
+    }
+
+    List<TicketResponseDto> resultados = new ArrayList<>();
+
+    for (Ticket ticket : ticketsPendientes) {
+        Object[] tecnicoMenorCarga = tecnicos.get(0);
+
+        for (Object[] tecnico : tecnicos) {
+            Long cargaActual = (Long) tecnico[1];
+            Long menorCarga = (Long) tecnicoMenorCarga[1];
+
+            if (cargaActual < menorCarga) {
+                tecnicoMenorCarga = tecnico;
+            }
+        }
+
+        Long tecnicoId = (Long) tecnicoMenorCarga[0];
+        Usuario tecnicoSeleccionado = tecnicosPorId.get(tecnicoId);
+
+        LocalDateTime ahora = LocalDateTime.now();
+        EstadoTicket estadoAnterior = ticket.getEstado();
+
+        ticket.setTecnicoAsignado(tecnicoSeleccionado);
+        ticket.setEstado(EstadoTicket.ASIGNADA);
+        ticket.setFechaActualizacion(ahora);
+
+        Ticket actualizado = ticketRepository.save(ticket);
+
+        HistorialCambio historial = new HistorialCambio(
+                estadoAnterior,
+                EstadoTicket.ASIGNADA,
+                actualizado,
+                admin,
+                ahora
+        );
+
+        historialCambioRepository.save(historial);
+
+        auditoriaService.registrar(
+                "TICKET_AUTO_ASIGNADO_PRIORITARIO",
+                "TICKET",
+                actualizado.getId(),
+                "Autoasignado al técnico: " + tecnicoSeleccionado.getNombre(),
+                admin
+        );
+
+        Long cargaActualizada = (Long) tecnicoMenorCarga[1];
+        tecnicoMenorCarga[1] = cargaActualizada + 1;
+
+        resultados.add(TicketResponseDto.desde(actualizado));
+    }
+
+    return resultados;
+}
+    
+
+//AUTOASIGNAR EN LOTES
+
+
+
+@Transactional
+public List<TicketResponseDto> autoAsignarTicketsPendientes(Long adminId) {
+    Usuario admin = buscarUsuarioPorId(adminId);
+
+    if (admin.getRol() != Rol.ADMIN) {
+        throw new ForbiddenException("Solo un administrador puede autoasignar tickets");
+    }
+
+    List<Ticket> ticketsPendientes = ticketRepository.findByEstadoIn(
+            List.of(EstadoTicket.ABIERTA)
+    );
+
+    if (ticketsPendientes.isEmpty()) {
+        return List.of();
+    }
+
+    List<Object[]> tecnicos = usuarioRepository.buscarTecnicosActivosPorMenorCarga(
+            Rol.TECHNICIAN,
+            List.of(EstadoTicket.ASIGNADA, EstadoTicket.EN_PROCESO)
+    );
+
+    if (tecnicos.isEmpty()) {
+        throw new ConflictException(
+                "No hay personal técnico disponible para autoasignación"
+        );
+    }
+
+    Map<Long, Usuario> tecnicosPorId = new HashMap<>();
+
+    for (Object[] fila : tecnicos) {
+        Long tecnicoId = (Long) fila[0];
+        tecnicosPorId.put(tecnicoId, buscarUsuarioPorId(tecnicoId));
+    }
+
+    List<TicketResponseDto> resultados = new ArrayList<>();
+
+    for (Ticket ticket : ticketsPendientes) {
+        Object[] tecnicoMenorCarga = tecnicos.get(0);
+
+        for (Object[] tecnico : tecnicos) {
+            Long cargaActual = (Long) tecnico[1];
+            Long menorCarga = (Long) tecnicoMenorCarga[1];
+
+            if (cargaActual < menorCarga) {
+                tecnicoMenorCarga = tecnico;
+            }
+        }
+
+        Long tecnicoId = (Long) tecnicoMenorCarga[0];
+        Usuario tecnicoSeleccionado = tecnicosPorId.get(tecnicoId);
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        EstadoTicket estadoAnterior = ticket.getEstado();
+
+        ticket.setTecnicoAsignado(tecnicoSeleccionado);
+        ticket.setEstado(EstadoTicket.ASIGNADA);
+        ticket.setFechaActualizacion(ahora);
+
+        Ticket actualizado = ticketRepository.save(ticket);
+
+        HistorialCambio historial = new HistorialCambio(
+                estadoAnterior,
+                EstadoTicket.ASIGNADA,
+                actualizado,
+                admin,
+                ahora
+        );
+
+        historialCambioRepository.save(historial);
+
+        auditoriaService.registrar(
+                "TICKET_AUTO_ASIGNADO",
+                "TICKET",
+                actualizado.getId(),
+                "Autoasignado al técnico: " + tecnicoSeleccionado.getNombre(),
+                admin
+        );
+
+        Long cargaActualizada = (Long) tecnicoMenorCarga[1];
+        tecnicoMenorCarga[1] = cargaActualizada + 1;
+
+        resultados.add(TicketResponseDto.desde(actualizado));
+    }
+
+    return resultados;
+}
+
+
+
+
+
+
 
     @Transactional
     public TicketResponseDto cambiarEstado(Long ticketId,
